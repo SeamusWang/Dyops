@@ -41,11 +41,9 @@ function hasEdge() {
 }
 
 function probeDuration(file) {
-  const r = run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=nw=1:nk=1', file], {
-    timeout: 15000,
-  });
-  const d = parseFloat((r.stdout || '').trim());
-  return Number.isFinite(d) ? d : 0;
+  // 走 util 的统一实现：有 ffprobe 用 ffprobe，没有就用 ffmpeg 解析
+  const d = require('./util').probeDuration(file);
+  return Number.isFinite(d) && d > 0 ? d : 0;
 }
 
 function httpJson(url, { headers = {}, body, timeoutMs = 60000, method = 'POST' } = {}) {

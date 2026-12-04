@@ -1,6 +1,6 @@
 # runtime —— 内置运行时
 
-这个目录**保留结构**，但二进制文件不进 git 仓库（Node 95MB + ffmpeg 175MB，太大）。
+这个目录**保留结构**，但二进制文件不进 git 仓库（Node 95MB + ffmpeg 88MB，太大）。
 
 ```
 runtime/
@@ -8,22 +8,24 @@ runtime/
 │   └── node.exe          ← 便携版 Node（约 95MB）
 └── ffmpeg/
     └── bin/
-        ├── ffmpeg.exe    ← 静态构建（约 88MB）
-        └── ffprobe.exe   ← 静态构建（约 88MB）
+        └── ffmpeg.exe    ← 静态构建（约 88MB）
 ```
+
+**只带 `ffmpeg.exe` 就够**，不需要 `ffprobe.exe`：程序取时长时会先试 ffprobe，
+没有就解析 `ffmpeg -i` 的输出，结果一样。省掉 88MB，打包后才能压进 100MB 以内。
 
 ## 怎么拿到二进制
 
 **方式一（推荐）：下载 Release 包**
 
-发行版 zip 里已经带了这三个文件，解压后放回对应位置即可。
+发行版 zip 里已经带了这两个文件，解压后放回对应位置即可。
 
 **方式二：自己下载**
 
 | 文件 | 下载地址 |
 |---|---|
 | Node 便携版 | https://nodejs.org/dist/ 选 `node-vXX-win-x64.zip`，解压后把 `node.exe` 放进 `runtime/node/` |
-| ffmpeg | https://www.gyan.dev/ffmpeg/builds/ 下 `ffmpeg-release-essentials.zip`，把 `ffmpeg.exe`、`ffprobe.exe` 放进 `runtime/ffmpeg/bin/` |
+| ffmpeg | https://www.gyan.dev/ffmpeg/builds/ 下 `ffmpeg-release-essentials.zip`，把 `ffmpeg.exe` 放进 `runtime/ffmpeg/bin/`（`ffprobe.exe` 可选） |
 
 **方式三：不装，用系统的**
 

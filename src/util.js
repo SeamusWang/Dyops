@@ -177,10 +177,32 @@ function ts() {
   return new Date().toISOString().replace(/[:.]/g, '-').replace('T', '_').slice(0, 19);
 }
 
+/**
+ * 取媒体时长（秒）。
+ *
+ * 优先用 ffprobe（最准）；没装 ffprobe 就退回解析 `ffmpeg -i` 的 stderr。
+ * 这样便携包可以只带 ffmpeg.exe 一个二进制，省掉 88MB 的 ffprobe。
+ */
+function probeDuration(file) {
+  if (which('ffprobe')) {
+    const r = run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=nw=1:nk=1', file], {
+      timeout: 30000,
+    });
+    const n = parseFloat((r.stdout || '').trim());
+    if (Number.isFinite(n) && n > 0) return n;
+  }
+  const r = run('ffmpeg', ['-hide_banner', '-i', file, '-f', 'null', '-'], { timeout: 30000 });
+  const text = `${r.stderr || ''}\n${r.stdout || ''}`;
+  const m = /Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(text);
+  if (!m) return null;
+  return Number(m[1]) * 3600 + Number(m[2]) * 60 + parseFloat(m[3]);
+}
+
 module.exports = {
   PROJECT_ROOT,
   RUNTIME,
   bundledDirs,
+  probeDuration,
   home,
   p,
   ensureDir,

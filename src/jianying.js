@@ -54,11 +54,8 @@ function hasBridge() {
 
 /** 媒体真实时长（秒），用来把时间段裁到素材范围内 */
 function mediaDur(file) {
-  const r = run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=nw=1:nk=1', file], {
-    timeout: 20000,
-  });
-  const d = parseFloat((r.stdout || '').trim());
-  return Number.isFinite(d) ? d : 0;
+  const d = require('./util').probeDuration(file);
+  return Number.isFinite(d) && d > 0 ? d : 0;
 }
 
 /**

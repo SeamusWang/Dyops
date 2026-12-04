@@ -47,10 +47,12 @@ function checkRuntime() {
     out.push(item('运行时', '内置 Node', 'warn', '没有内置，将用系统 node', '确认系统有 Node 20+'));
   }
 
-  const ffOk = fs.existsSync(ffmpeg) && fs.existsSync(ffprobe);
-  if (ffOk) {
+  // ffprobe 是可选加速件：没有就用 ffmpeg 自己解析时长，包体小 88MB
+  const hasProbe = fs.existsSync(ffprobe);
+  if (fs.existsSync(ffmpeg)) {
     const r = run(ffmpeg, ['-version'], { timeout: 20000 });
     out.push(item('运行时', '内置 ffmpeg', r.ok ? 'ok' : 'blocked', r.ok ? '可执行' : '存在但跑不起来，大概率被杀软隔离', r.ok ? null : '重新解压，或把 runtime\\ffmpeg 加白名单'));
+    out.push(item('运行时', '内置 ffprobe', 'ok', hasProbe ? '有（取时长更快）' : '没有，改用 ffmpeg 解析时长', null));
   } else {
     out.push(item('运行时', '内置 ffmpeg', 'warn', '没有内置，将用系统 ffmpeg', '确认系统 PATH 里有 ffmpeg'));
   }
