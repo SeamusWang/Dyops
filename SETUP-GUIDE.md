@@ -273,8 +273,9 @@ Then tell the user (verbatim is fine):
 > - **Subagents**: can't be installed — they're a capability of your agent app (Claude Code's Task,
 >   DSH's subagent). If yours doesn't have them, I'll do the roles one at a time; same result, slower.
 > - **Pause means everything stops**: no creation, no rendering, no publishing. Not just publishing.
-> - **Scheduling**: no resident daemon. Timers run inside the conversation — **close the conversation
->   and they stop.** Truly unattended operation isn't implemented yet.
+> - **Scheduling**: `start.cmd daemon start --bg` runs a resident executor (30 s tick, no LLM).
+>   `start.cmd daemon install` adds it to Windows startup. It only advances work already on disk,
+>   so it can't create new videos by itself.
 > - **Context compaction**: doesn't lose data. One `dyops_brief` call restores the full picture.
 
 ---

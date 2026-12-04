@@ -144,6 +144,9 @@ start.cmd doctor             # post-install self-check
 start.cmd start              # state=running + launch dashboard + open browser
 start.cmd pause              # stop EVERYTHING: creation, rendering, publishing
 start.cmd stop               # same, plus no auto-resume next launch
+start.cmd daemon start --bg  # resident executor (30s tick, no LLM, advances queued work)
+start.cmd daemon status      # is it running? when is the next run?
+start.cmd daemon install     # add to Windows startup
 start.cmd serve              # local dashboard only (prints address + port, opens browser)
 start.cmd config init|check|show|set
 start.cmd install            # register MCP server + copy SKILL.md into host dirs
@@ -191,8 +194,10 @@ Agents without subagent support degrade gracefully — see `start.cmd capabiliti
 
 ## Honest limitations
 
-- **No resident daemon yet.** Scheduling happens by blocking inside the conversation (`dyops_gate`).
-  Close the conversation and timers stop. Unattended operation is not implemented.
+- **The daemon executes, it doesn't think.** `dyops daemon` runs resident, ticks every 30 s, and
+  advances work that is *already on disk* (rendering scripted orders, publishing approved ones on
+  `approval: auto`). It calls no LLM, so it cannot invent topics or write scripts — those still come
+  from the agent. With `create.enabled: false` there is nothing for it to do except wait.
 - **Only Kuaishou is verified end-to-end.** The other four adapters need a real login to validate.
 - **Video is programmatic typography**, not footage. That's a deliberate trade-off, not an oversight.
 - **JianYing has no public API.** The only viable automation is generating its project files —

@@ -343,8 +343,15 @@ dyops_render({voice:true, cast:"lively"})  → 显式换，且只在这条生效
 
 ### 定时任务的真相
 
-现在**没有常驻 daemon**：定时全靠 `dyops_gate` 阻塞在当前会话里。
-会话断了，定时就停了。
+**现在有常驻 daemon 了**：`dyops daemon start` 起一个 30 秒 tick 的循环，推进
+**已经落盘的工作**——把 `scripted` 状态的制片单渲染掉，`publish.approval: auto` 时把
+`rendered` 的发出去。`dyops daemon install` 会挂进 Windows 开机启动。
 
-所以压缩/重启后，别假设"到点它自己会发"——要主动：
-`dyops_status` 看 state，`dyops_media` 看有没有到点没发的，必要时手动 `dyops_publish`。
+对你意味着什么：
+
+- **daemon 没有脑子**：它不调任何 LLM，不会选题也不会写稿。队列空了它就干等。
+  让队列有货是你的活。
+- **暂停就是暂停**：`state: paused` 时 daemon 只写心跳，什么都不做——和你的工具同一条规矩。
+- **别假设它跑过了**：先看 `dyops_status` / `dyops_brief` 里的下次运行时间和上次结果。
+
+`dyops_gate` 还留着给会话内等待用，但定时不再依赖对话是否开着。

@@ -81,7 +81,24 @@ function statusPayload() {
     media = null;
   }
 
-  return { at: nowIso(), state: st, config_ok: hasCfg, quota, direction, media };
+  let daemonInfo = null;
+  try {
+    const d = require('./daemon');
+    const pid = d.runningPid();
+    const info = d.info() || {};
+    daemonInfo = {
+      running: !!pid,
+      pid: pid || null,
+      next_run_at: info.next_run_at || null,
+      last_run_at: info.last_run_at || null,
+      last_result: info.last_result || null,
+      cycles: info.cycles || 0,
+    };
+  } catch {
+    daemonInfo = null;
+  }
+
+  return { at: nowIso(), state: st, config_ok: hasCfg, quota, direction, media, daemon: daemonInfo };
 }
 
 function readBody(req) {

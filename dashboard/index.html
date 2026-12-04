@@ -6,84 +6,140 @@
 <title>dyops 看板</title>
 <style>
   :root{
-    --bg:#0b0d12; --panel:#141821; --line:#232a38; --text:#e6e9f0; --dim:#8b94a7;
-    --green:#4ade80; --yellow:#fbbf24; --red:#f87171; --blue:#60a5fa;
+    --bg:#fbf8f4;          /* 暖白背景 */
+    --card:#ffffff;
+    --line:#efe8e0;
+    --line-soft:#f6f1eb;
+    --text:#2f2a26;
+    --dim:#9a9088;
+    --accent:#c9704f;      /* 陶土橘 */
+    --accent-soft:#f7ece6;
+    --green:#6f9e7f;
+    --green-soft:#eef5f0;
+    --amber:#c99a4b;
+    --amber-soft:#fbf3e4;
+    --red:#c9756b;
+    --red-soft:#fbeeec;
+    --radius:18px;
   }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--text);
-       font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;}
-  .wrap{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
-  header{display:flex;align-items:center;gap:14px;margin-bottom:22px}
-  h1{font-size:18px;margin:0;font-weight:600;letter-spacing:.3px}
-  .badge{padding:3px 10px;border-radius:999px;font-size:12px;border:1px solid var(--line)}
-  .badge.running{color:var(--green);border-color:#1f4030;background:#10241a}
-  .badge.paused{color:var(--yellow);border-color:#4a3a12;background:#241d0c}
-  .badge.stopped{color:var(--dim);background:#151922}
-  .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
-  .card h2{font-size:12px;color:var(--dim);margin:0 0 10px;font-weight:500;letter-spacing:.5px;text-transform:uppercase}
-  .big{font-size:26px;font-weight:600}
-  .sub{color:var(--dim);font-size:12px;margin-top:4px}
-  .bar{height:6px;background:#1b202b;border-radius:99px;overflow:hidden;margin-top:8px}
-  .bar i{display:block;height:100%;background:var(--blue);border-radius:99px}
-  .bar i.warn{background:var(--yellow)} .bar i.full{background:var(--red)}
-  table{width:100%;border-collapse:collapse;margin-top:6px}
-  th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);font-size:13px}
-  th{color:var(--dim);font-weight:500;font-size:12px}
-  .tag{font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--line)}
-  .tag.unpublished{color:var(--yellow);border-color:#4a3a12}
-  .tag.published{color:var(--green);border-color:#1f4030}
-  button{font:inherit;padding:8px 16px;border-radius:9px;border:1px solid var(--line);
-         background:#1a1f2b;color:var(--text);cursor:pointer}
-  button:hover{background:#222838}
-  button.primary{background:#1d3a2a;border-color:#2a5740;color:#c9f7d9}
-  button.danger{background:#3a1d1d;border-color:#5a2a2a;color:#ffd6d6}
-  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font:14px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1000px;margin:0 auto;padding:44px 24px 72px}
+
+  header{display:flex;align-items:baseline;gap:14px;margin-bottom:32px}
+  h1{font-size:20px;margin:0;font-weight:600;letter-spacing:-.2px}
+  .badge{
+    padding:4px 12px;border-radius:999px;font-size:12.5px;
+    background:var(--line-soft);color:var(--dim);border:1px solid var(--line);
+  }
+  .badge.running{background:var(--green-soft);color:var(--green);border-color:#dfece3}
+  .badge.paused{background:var(--amber-soft);color:var(--amber);border-color:#f2e5cc}
+  .badge.stopped{background:var(--line-soft);color:var(--dim)}
+  #updated{margin-left:auto;font-size:12.5px;color:var(--dim)}
+
+  .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-bottom:16px}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:22px 24px;
+    box-shadow:0 1px 2px rgba(120,100,80,.03),0 8px 24px -20px rgba(120,100,80,.25);
+  }
+  .card h2{
+    font-size:12px;color:var(--dim);margin:0 0 16px;font-weight:500;
+    letter-spacing:.6px;text-transform:uppercase;
+  }
+  .big{font-size:30px;font-weight:600;letter-spacing:-.5px;line-height:1.2}
+  .big em{font-size:14px;font-weight:400;font-style:normal;color:var(--dim);margin-left:4px}
+  .sub{color:var(--dim);font-size:12.5px;margin-top:6px}
+
+  .row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+  .row span:first-child{color:var(--dim);font-size:13px}
+  .row span:last-child{font-variant-numeric:tabular-nums;font-size:13px}
+  .bar{height:5px;background:var(--line-soft);border-radius:99px;overflow:hidden;margin:6px 0 16px}
+  .bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .4s ease}
+  .bar i.warn{background:var(--amber)}
+  .bar i.full{background:var(--red)}
+
+  .actions{display:flex;gap:10px;flex-wrap:wrap}
+  button{
+    font:inherit;font-size:13.5px;padding:10px 20px;border-radius:12px;cursor:pointer;
+    border:1px solid var(--line);background:#fff;color:var(--text);transition:.16s;
+  }
+  button:hover{border-color:#e2d8cd;background:#fdfbf8}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{background:#bd6544;border-color:#bd6544}
+  button.soft{background:var(--amber-soft);border-color:#f2e5cc;color:#96692b}
+  button.soft:hover{background:#f8ecd6}
+  button.ghost{color:var(--red);border-color:#f0dcd9;background:var(--red-soft)}
+  button.ghost:hover{background:#f8e4e1}
+
+  table{width:100%;border-collapse:collapse;margin-top:4px}
+  th,td{text-align:left;padding:12px 4px;font-size:13.5px;border-bottom:1px solid var(--line-soft)}
+  th{color:var(--dim);font-weight:500;font-size:12px;letter-spacing:.4px}
+  tbody tr:last-child td{border-bottom:none}
+  td.id{font-variant-numeric:tabular-nums;color:#5a524c}
+
+  .tag{font-size:11.5px;padding:3px 10px;border-radius:999px;white-space:nowrap}
+  .tag.unpublished{background:var(--amber-soft);color:var(--amber)}
+  .tag.published{background:var(--green-soft);color:var(--green)}
+
   .muted{color:var(--dim)}
-  #toast{position:fixed;right:20px;bottom:20px;background:#1c2333;border:1px solid var(--line);
-         padding:10px 16px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none}
+  #toast{
+    position:fixed;right:24px;bottom:24px;background:#fff;border:1px solid var(--line);
+    color:var(--text);padding:12px 20px;border-radius:14px;font-size:13.5px;
+    box-shadow:0 12px 32px -16px rgba(120,100,80,.4);opacity:0;transition:.22s;pointer-events:none;
+  }
   #toast.show{opacity:1}
+  @media (max-width:560px){
+    .wrap{padding:28px 16px 56px}
+    .card{padding:18px}
+    .big{font-size:26px}
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <h1>dyops</h1>
-    <span id="state" class="badge stopped">加载中…</span>
-    <span id="updated" class="muted" style="margin-left:auto;font-size:12px"></span>
+    <span id="state" class="badge">加载中…</span>
+    <span id="updated"></span>
   </header>
 
-  <div class="grid" style="margin-bottom:14px">
+  <div class="grid">
     <div class="card">
       <h2>今日额度</h2>
       <div id="quota" class="muted">—</div>
     </div>
     <div class="card">
       <h2>未发布积压</h2>
-      <div class="big" id="backlog">—</div>
+      <div class="big"><span id="backlog">—</span><em>条</em></div>
       <div class="sub" id="backlogSub"></div>
     </div>
     <div class="card">
-      <h2>本地占用</h2>
-      <div class="big" id="disk">—</div>
-      <div class="sub" id="diskSub"></div>
+      <h2>后台守护</h2>
+      <div class="big" id="daemonState">—</div>
+      <div class="sub" id="daemonSub"></div>
     </div>
   </div>
 
-  <div class="card" style="margin-bottom:14px">
+  <div class="card" style="margin-bottom:16px">
     <h2>运行控制</h2>
     <div class="actions">
       <button class="primary" onclick="act('start')">开始运行</button>
-      <button onclick="act('pause')">暂停全部</button>
-      <button class="danger" onclick="act('stop')">停止</button>
+      <button class="soft" onclick="act('pause')">暂停全部</button>
+      <button class="ghost" onclick="act('stop')">停止</button>
     </div>
-    <div class="sub" id="stateHint" style="margin-top:10px"></div>
+    <div class="sub" id="stateHint" style="margin-top:14px"></div>
   </div>
 
   <div class="card">
     <h2>最近成片</h2>
     <table>
-      <thead><tr><th>ID</th><th>状态</th><th>时长</th><th>体积</th></tr></thead>
+      <thead><tr><th>编号</th><th>状态</th><th>时长</th><th>体积</th></tr></thead>
       <tbody id="media"><tr><td colspan="4" class="muted">—</td></tr></tbody>
     </table>
   </div>
@@ -93,15 +149,15 @@
 <script>
 const LABEL = { running:'运行中', paused:'已暂停', stopped:'已停止', degraded:'降级运行' };
 const HINT = {
-  running:'正在按计划执行：创作、渲染、发布都会被允许（发布仍需你批准）',
-  paused:'已暂停：创作、渲染、发布全部停止，不会偷偷跑',
-  stopped:'已停止：与暂停等效，另外下次启动不会自动恢复'
+  running:'正在按计划执行 · 创作、渲染、发布会依次进行（发布仍需你批准）',
+  paused:'已暂停 · 创作、渲染、发布全部停止，不会在后台偷偷跑',
+  stopped:'已停止 · 与暂停等效，下次启动也不会自动恢复'
 };
 
 function toast(msg){
   const t=document.getElementById('toast');
   t.textContent=msg; t.classList.add('show');
-  clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),1800);
+  clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2000);
 }
 
 function bar(used,max){
@@ -118,7 +174,7 @@ async function refresh(){
     badge.textContent=LABEL[s.state]||s.state;
     badge.className='badge '+(s.state||'stopped');
     document.getElementById('stateHint').textContent=HINT[s.state]||'';
-    document.getElementById('updated').textContent='更新于 '+new Date(d.at).toLocaleTimeString();
+    document.getElementById('updated').textContent='更新于 '+new Date(d.at).toLocaleTimeString('zh-CN');
 
     if(d.quota){
       const q=d.quota;
@@ -126,28 +182,48 @@ async function refresh(){
         ['创作',q.create.used,q.create.max],
         ['渲染',q.render.used,q.render.max],
         ['发布',q.publish.used,q.publish.max],
-      ].map(([k,u,m])=>`<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between">
-        <span class="muted">${k}</span><span>${u} / ${m}</span></div>${bar(u,m)}</div>`).join('')
-        + `<div class="sub">花费 ¥${q.budget.used} / ¥${q.budget.max}</div>`;
+      ].map(([k,u,m])=>`<div class="row"><span>${k}</span><span>${u} / ${m}</span></div>${bar(u,m)}`).join('')
+        + `<div class="sub">今日花费 ¥${q.budget.used} / ¥${q.budget.max}</div>`;
     }
 
     if(d.media){
       document.getElementById('backlog').textContent=d.media.unpublished.count;
-      document.getElementById('backlogSub').textContent=d.media.unpublished.human+' · 已发 '+d.media.published.count+' 条';
-      document.getElementById('disk').textContent=d.media.total_human;
-      document.getElementById('diskSub').textContent='共 '+d.media.total+' 条成片';
-      const rows=(d.media.recent||[]).map(m=>`<tr><td>${m.id}</td>
+      document.getElementById('backlogSub').textContent=d.media.unpublished.human+' · 已发 '+d.media.published.count+' 条 · 本地共 '+d.media.total_human;
+      const rows=(d.media.recent||[]).map(m=>`<tr>
+        <td class="id">${m.id}</td>
         <td><span class="tag ${m.status}">${m.status==='published'?'已发':'未发'}</span></td>
         <td>${m.duration?m.duration+'s':'—'}</td><td>${m.size}</td></tr>`).join('');
       document.getElementById('media').innerHTML=rows||'<tr><td colspan="4" class="muted">还没有成片</td></tr>';
     }
-  }catch(e){ document.getElementById('state').textContent='连接断开'; }
+
+    if(d.daemon){
+      const dm=d.daemon;
+      const el=document.getElementById('daemonState');
+      el.textContent=dm.running?'守护中':'未启动';
+      el.style.color=dm.running?'var(--green)':'var(--dim)';
+      let next='';
+      if(dm.running && dm.next_run_at){
+        const t=new Date(dm.next_run_at);
+        const mins=Math.round((t-Date.now())/60000);
+        next='下次 '+t.toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})
+             +(mins>0?' · 约 '+mins+' 分钟后':' · 即将执行');
+      } else if(!dm.running){
+        next='命令行运行：start.cmd daemon start';
+      }
+      document.getElementById('daemonSub').textContent=next+(dm.cycles?' · 已跑 '+dm.cycles+' 轮':'');
+    }
+  }catch(e){
+    document.getElementById('state').textContent='连接断开';
+    document.getElementById('state').className='badge stopped';
+  }
 }
 
 async function act(action){
   if(action==='stop' && !confirm('停止后所有自动化操作都会停下，确定？')) return;
-  await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});
-  toast(action==='start'?'已开始运行':action==='pause'?'已暂停全部操作':'已停止');
+  try{
+    await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});
+    toast(action==='start'?'已开始运行':action==='pause'?'已暂停全部操作':'已停止');
+  }catch(e){ toast('操作失败，服务可能已停止'); }
   refresh();
 }
 

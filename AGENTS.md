@@ -371,9 +371,18 @@ Therefore: **when the user states an important preference, persist it immediatel
 
 ### The truth about scheduling
 
-There is **no resident daemon** yet: scheduling works by blocking inside the current conversation
-via `dyops_gate`. When the conversation ends, timers stop.
+There **is** a resident daemon now: `dyops daemon start` runs a 30-second tick loop that advances
+work already committed to disk — rendering orders in `scripted` stage, publishing rendered ones when
+`publish.approval: auto`. `dyops daemon install` adds it to Windows startup.
 
-So after a restart, don't assume "it'll publish on time by itself". Check actively:
-`dyops_status` for state, `dyops_media` for anything due but unsent, and `dyops_publish` manually
-if needed.
+What this means for you:
+
+- **The daemon has no brain.** It calls no LLM, so it cannot pick topics or write scripts. If the
+  queue is empty, it just waits. Your job is to keep the queue fed.
+- **Paused means paused.** While `state: paused` the daemon only writes heartbeats and does nothing
+  else — same rule as your tools.
+- **Check its state before assuming anything ran.** `dyops_status` / `dyops_brief` report next run
+  time and the last result.
+
+`dyops_gate` still exists for in-conversation waiting, but timers no longer depend on the
+conversation being open.
