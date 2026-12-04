@@ -4,6 +4,16 @@
 
 daemon 只在本地跑，数据只在本地存，账号只登在你的电脑上。
 
+> ## 📦 怎么获取
+>
+> **方式一：下载 Release 包（推荐）**
+> 已经带好 `runtime/` 里的 Node 和 ffmpeg，以及 `installers/` 里的剪映安装包。解压即用。
+>
+> **方式二：从仓库 clone**
+> 仓库里**只有代码**，二进制文件不进 git（Node 95MB + ffmpeg 175MB 太大）。
+> clone 之后需要自己补运行时，见 **[runtime/README.md](runtime/README.md)**；
+> 或者干脆用系统已装的 Node/ffmpeg（`start.cmd` 会自动退回系统 PATH）。
+
 > ## ⚠️ 安全红线（先看）
 >
 > 1. **`~/.dyops/accounts/` 绝对不能外传** —— 那是完整浏览器配置（Cookie + 登录态），
