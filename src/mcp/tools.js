@@ -22,12 +22,32 @@ function flow(st) {
   return { paused: false, stop: false, backend: 'up', next: 'continue' };
 }
 
+/**
+ * 心跳提醒：任何一个工具被调用时顺手检查"你多久没调 gate 了"。
+ * 这是**机械提醒**，不指望模型记得住文档——它每次调工具都会看到。
+ */
+function heartbeatHint() {
+  try {
+    const hb = require('../heartbeat').read();
+    if (!hb || hb.at == null) return '还没开始循环。第一件事：调 dyops_gate 进入等待（它会替你写心跳）。';
+    if (hb.stale_s > 300) {
+      return `已经 ${Math.round(hb.stale_s / 60)} 分钟没有心跳了。任务做完就回到 dyops_gate，不要空转。`;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 function env(data, { ok = true, st = null } = {}) {
   const s = st || state.read();
   const f = flow(s);
   // 任何失败都让 agent 收手：不要在错误上继续试
   if (!ok) f.next = 'stop';
-  return { ok, data: { ...data, state: s.state }, flow: f };
+  const hint = heartbeatHint();
+  const out = { ok, data: { ...data, state: s.state }, flow: f };
+  if (hint) out.data.hint = hint;
+  return out;
 }
 
 /**
@@ -1133,20 +1153,39 @@ const TOOLS = [
   },
 
   {
+    name: 'dyops_ping',
+    description:
+      '轻量心跳：立刻返回当前状态，不做阻塞。适合宿主限制单次调用时长、或你只想确认状态时使用。' +
+      '**它和 dyops_gate 一样会写心跳**，但不会替你等——等还是要用 dyops_gate。',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    async run() {
+      const st = state.read();
+      require('../heartbeat').beat({ gate: st.state, mode: 'ping' });
+      return env({
+        gate: st.state === 'running' ? 'GO' : st.state === 'paused' ? 'PAUSE' : 'STOP',
+        pending: store.listOrders().length,
+        dashboard: require('../dashboard-url').url(),
+      });
+    },
+  },
+
+  {
     name: 'dyops_gate',
     description:
-      '阻塞等待，直到状态变化或超时。返回词只有 GO / PAUSE / TIMEOUT / STOP / BACKEND_DOWN。' +
-      'TIMEOUT 和 PAUSE 时原样再调一次，不要说话、不要解释。STOP 时结束本轮，不要再调任何工具。',
+      '【主循环】阻塞等待，直到状态变化或超时。返回 GO / PAUSE / TIMEOUT / STOP / BACKEND_DOWN。' +
+      '**每做完一件事就立刻再调它一次**，这是你唯一的等待方式——不要用 sleep、不要问用户、不要空转。' +
+      '它会在内部轮询并替你写心跳，你不需要自己做定时器。' +
+      'GO=有活干；PAUSE/TIMEOUT=原样再调一次（不要说话）；STOP=结束本轮；BACKEND_DOWN=调 dyops_ensure_backend。',
     inputSchema: {
       type: 'object',
       properties: {
-        timeout_s: { type: 'number', description: '最长阻塞秒数，默认 120。有些宿主会限制单次调用时长，被中断就调小重试' },
+        timeout_s: { type: 'number', description: '最长阻塞秒数，默认 45。宿主限制单次调用时长时用更小的值' },
         poll_ms: { type: 'number', description: '内部轮询间隔毫秒，默认 3000' },
       },
       additionalProperties: false,
     },
     async run(args) {
-      const timeoutS = args.timeout_s || 120;
+      const timeoutS = args.timeout_s || 45;
       const pollMs = args.poll_ms || 3000;
       const deadline = Date.now() + timeoutS * 1000;
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

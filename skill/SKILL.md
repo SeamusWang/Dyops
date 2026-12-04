@@ -10,6 +10,38 @@ A **local** short-video studio. The agent thinks; dyops executes; the dashboard 
 You do **not** need an MCP server for this skill to work. Every capability is a CLI command that
 prints JSON. MCP is a nice-to-have, not a prerequisite.
 
+## ⚠️ The one rule that makes this work
+
+**Every time you finish an action, call the gate again. Do not idle, do not poll, do not chat in between.**
+
+If MCP tools are available:
+
+```
+dyops_gate  →  work  →  dyops_gate  →  work  →  dyops_gate …
+```
+
+If MCP is not available, the same loop through the shell:
+
+```
+start.cmd gate --timeout=45 --json
+```
+
+The gate **blocks inside the call** and writes a heartbeat for you. It returns one of:
+
+| Return | What you do |
+|---|---|
+| `GO` | Do the next unit of work, then call the gate again |
+| `PAUSE` | The user paused. Call the gate again, unchanged. Say nothing |
+| `TIMEOUT` | Nothing happened. Call the gate again, unchanged. Say nothing |
+| `STOP` | End the turn. No summary, no tool calls |
+| `BACKEND_DOWN` | Run `start.cmd doctor`, then tell the user and stop |
+
+Never implement your own polling loop with sleeps. Never leave a session idle without a pending gate
+call — that is exactly the failure mode where the system looks alive but does nothing.
+
+Host has a short tool timeout? Use `dyops_ping` (or `start.cmd status --json`) between gates: it is
+an instant heartbeat, but it does not wait. Waiting is still the gate's job.
+
 ## Run commands like this
 
 ```bash
