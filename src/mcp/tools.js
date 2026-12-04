@@ -93,6 +93,22 @@ const TOOLS = [
         config: cfg ? { ok: cfgOk, errors: cfgErr } : null,
         create_enabled: cfg ? cfg.create.enabled : false,
         approval: cfg ? cfg.publish.approval : 'manual',
+        dashboard: require('../dashboard-url').url(),
+        heartbeat: require('../heartbeat').read(),
+        daemon: (() => {
+          try {
+            const d = require('../daemon');
+            const pid = d.runningPid();
+            const info = d.info() || {};
+            return {
+              running: !!pid,
+              next_production_at: info.next_production_at || null,
+              next_publish_at: info.next_publish_at || info.next_run_at || null,
+            };
+          } catch {
+            return null;
+          }
+        })(),
         quota: cfg
           ? {
               create: [used.create, cfg.quota.create_per_day],
@@ -150,6 +166,7 @@ const TOOLS = [
           budget_cny: [used.cost, cfg.budget.daily_cny],
         },
         backlog,
+        dashboard: require('../dashboard-url').url(),
         ...context,
         est_tokens: tokens,
         resume_hint: '按 next 字段继续；用户已经回答过的问题不要再问一遍',
@@ -502,6 +519,11 @@ const TOOLS = [
         templateId: args.template || 'base-anim',
         music: musicMode !== 'none',
         musicFile,
+        // 渲染途中每 15 帧查一次状态：用户一按暂停，这里立刻中断
+        abortCheck: () => {
+          const g = state.guard({ allowStopped: true });
+          return g.blocked ? g.code : null;
+        },
       });
       store.logUsage({ kind: 'render', cost_cny: 0, meta: { order: args.order_id, scenes: scenes.length } });
 
@@ -1075,6 +1097,29 @@ const TOOLS = [
   },
 
   {
+    name: 'dyops_dashboard',
+    description:
+      '打开/获取本地看板。action=open 会确保服务在跑并把浏览器打开；action=info 只返回地址和状态。' +
+      '**启动项目后第一个要调的工具**：拿到地址告诉用户，然后开始 gate 等待。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        action: { type: 'string', enum: ['open', 'info'], description: '默认 open' },
+      },
+      additionalProperties: false,
+    },
+    async run(args) {
+      const dash = require('../dashboard-url');
+      const action = args.action || 'open';
+      if (action === 'open') {
+        const r = await dash.ensure({ open: true });
+        return env({ url: r.url, started: r.started, opened: true });
+      }
+      return env({ url: dash.url(), running: !!dash.url() });
+    },
+  },
+
+  {
     name: 'dyops_gate',
     description:
       '阻塞等待，直到状态变化或超时。返回词只有 GO / PAUSE / TIMEOUT / STOP / BACKEND_DOWN。' +
@@ -1092,6 +1137,8 @@ const TOOLS = [
       const pollMs = args.poll_ms || 3000;
       const deadline = Date.now() + timeoutS * 1000;
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const heartbeat = require('../heartbeat');
+      const dash = require('../dashboard-url');
 
       for (;;) {
         let st;
@@ -1105,16 +1152,27 @@ const TOOLS = [
             flow: { paused: false, stop: false, backend: 'down', next: 'heal' },
           };
         }
+
+        // 心跳由**工具**写，不是模型写：模型只需要等，不需要每几秒醒来一次
+        heartbeat.beat({ gate: st.state, mode: 'gate' });
+
         if (st.state === 'running') {
-          return { ok: true, data: { gate: 'GO', state: st.state, pending: store.listOrders().length }, flow: flow(st) };
+          return {
+            ok: true,
+            data: { gate: 'GO', state: st.state, pending: store.listOrders().length, dashboard: dash.url() },
+            flow: flow(st),
+          };
         }
         if (st.state === 'stopped') {
+          heartbeat.beat({ gate: 'stopped', mode: 'gate', offline: true });
           return { ok: true, data: { gate: 'STOP', state: st.state, reason: st.reason }, flow: flow(st) };
         }
         if (Date.now() >= deadline) {
+          // 停在这一状态上等满整个超时，说明它确实是"暂停"，不是"没动静"
+          const g = st.state === 'paused' ? 'PAUSE' : 'TIMEOUT';
           return {
             ok: true,
-            data: { gate: 'TIMEOUT', state: st.state },
+            data: { gate: g, state: st.state, waited_s: timeoutS, dashboard: dash.url() },
             flow: { paused: true, stop: false, backend: 'up', next: 'gate' },
           };
         }

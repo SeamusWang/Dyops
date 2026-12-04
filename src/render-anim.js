@@ -71,6 +71,7 @@ async function renderAnimated({
   voiceRate = 0,
   ttsEngine = 'auto',
   onProgress = () => {},
+  abortCheck = null,
 }) {
   const dir = outDir;
   ensureDir(dir);
@@ -120,6 +121,15 @@ async function renderAnimated({
       await page.screenshot({ path: file, type: 'jpeg', quality: 94 });
       frames.push(file);
       if (f % 10 === 0) onProgress({ phase: 'frame', i: f + 1, total: totalFrames });
+      // 暂停要在长任务中间就能拦住，不能等渲完几十秒才响应
+      if (abortCheck && f % 15 === 0) {
+        const why = abortCheck();
+        if (why) {
+          const err = new Error(`任务被中断：${why}`);
+          err.code = why;
+          throw err;
+        }
+      }
     }
   } finally {
     await ctx.close().catch(() => {});

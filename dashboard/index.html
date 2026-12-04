@@ -184,6 +184,7 @@
         <button class="danger" onclick="act('stop')">停止</button>
       </div>
       <div class="daemon-mini" id="daemonMini">—</div>
+      <div class="daemon-mini" id="agentMini">—</div>
     </div>
   </aside>
 
@@ -472,6 +473,12 @@ async function loadOverview(){
       series:[{type:'pie',radius:['50%','70%'],center:['50%','42%'],label:{show:false},
         itemStyle:{borderRadius:5,borderColor:'#fff',borderWidth:2},
         data:[{value:d.media.unpublished.count,name:'未发布'},{value:d.media.published.count,name:'已发布'}]}]});
+  }
+  if(d.agent){
+    const a=d.agent;
+    $('agentMini').innerHTML=a.alive
+      ? `<span style="color:var(--green)">● agent 在线</span> · ${a.mode==='gate'?'等待中':'执行中'}<br>${a.stale_s}s 前心跳`
+      : `<span style="color:var(--faint)">○ agent 离线</span><br>${a.at?new Date(a.at).toLocaleTimeString('zh-CN')+' 最后活动':'没有心跳记录'}`;
   }
   if(d.daemon){const dm=d.daemon;
     $('daemonMini').innerHTML=dm.running?`守护中 · ${dm.cycles||0} 轮<br>投放 ${dm.next_publish_at?new Date(dm.next_publish_at).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'—'}`:'守护未启动';

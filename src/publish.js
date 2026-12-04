@@ -285,6 +285,21 @@ async function publish(opts) {
     };
     fs.writeFileSync(path.join(dir, 'intent.json'), JSON.stringify(intent, null, 2), 'utf8');
 
+    // 6.5 点提交之前最后再查一次状态：用户在填表期间按了暂停，就不该发出去
+    const gateNow = require('./state').guard({ allowStopped: true });
+    if (gateNow.blocked) {
+      intent.status = 'aborted_paused';
+      fs.writeFileSync(path.join(dir, 'intent.json'), JSON.stringify(intent, null, 2), 'utf8');
+      return {
+        ok: false,
+        code: gateNow.code,
+        submitFound: true,
+        screenshots: shots,
+        runDir: dir,
+        message: `${gateNow.message}（已上传并填好，但没有点发布）`,
+      };
+    }
+
     // 7. 提交
     await submitBtn.click();
     await beat(1200, 2000);

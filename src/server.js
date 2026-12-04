@@ -478,7 +478,22 @@ function statusPayload() {
     daemonInfo = null;
   }
 
-  return { at: nowIso(), state: st, config_ok: hasCfg, quota, direction, media, daemon: daemonInfo };
+  return {
+    at: nowIso(),
+    state: st,
+    config_ok: hasCfg,
+    quota,
+    direction,
+    media,
+    daemon: daemonInfo,
+    agent: (() => {
+      try {
+        return require('./heartbeat').read();
+      } catch {
+        return null;
+      }
+    })(),
+  };
 }
 
 function readBody(req) {

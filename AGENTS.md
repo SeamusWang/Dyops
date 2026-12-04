@@ -101,17 +101,58 @@ answer questions about the system.
 dyops_gate({ timeout_s: 600, poll_ms: 3000, auto_heal: true })
 ```
 
+**The heartbeat is written by the tool, not by you.** While `dyops_gate` blocks, it polls local state
+internally and stamps `agent_heartbeat.json` every `poll_ms`. The dashboard shows "agent online /
+waiting" from that file. **You must never implement your own heartbeat by calling a tool on a timer** —
+one call should block for as long as the host allows, then you call it again.
+
 Five possible returns. Follow the table:
 
 | Return | Your action |
 |---|---|
 | `GO` | Work; **call gate again as soon as you finish** |
-| `PAUSE` | Call again unchanged — **say nothing, explain nothing** |
-| `TIMEOUT` | Call again unchanged — **say nothing, explain nothing** |
+| `PAUSE` | The user paused on purpose. Call gate again unchanged — **say nothing** |
+| `TIMEOUT` | Nothing happened within the window. Call again unchanged — **say nothing** |
 | `STOP` | **End the turn. No further tool calls. No summary.** |
 | `BACKEND_DOWN` | Call `dyops_ensure_backend`; if that fails, tell the user and stop |
 
+`PAUSE` and `TIMEOUT` differ: `PAUSE` means state stayed `paused` for the whole window, `TIMEOUT`
+means nothing changed. Both mean "call again"; neither means "ask the user".
+
 **The `STOP` discipline:** don't "quickly summarise for the user". Just end.
+
+### Pausing mid-task
+
+Long operations check state themselves:
+
+- `dyops_render` checks every 15 frames and aborts with `PAUSED`
+- `dyops_publish` re-checks right before clicking submit — it will upload and fill the form but
+  **not** publish, returning `PAUSED` with the screenshots
+
+So a pause takes effect within seconds, not after the current video finishes.
+
+### Subagents and pause
+
+Subagents call the same tools, so they inherit the same rule: their `dyops_render` / `dyops_publish`
+also abort when paused. **Do not start a subagent while paused** — `dyops_capabilities` and the
+`flow` envelope will tell you `paused: true`. If a subagent is mid-flight when the user pauses, it
+stops at the next checkpoint and reports `PAUSED`; collect that result, don't retry it.
+
+---
+
+## 4.5 Opening the dashboard
+
+At the start of a session, call:
+
+```jsonc
+dyops_dashboard({ action: "open" })   // ensures the server is running + opens the browser
+```
+
+It returns `{ url, started }`. **Tell the user the address and the port** — that's the only way they
+can see what the system is doing. Then go into `dyops_gate`.
+
+If the user already has the page open, `action: "info"` just returns the URL without opening another
+tab.
 
 ---
 
