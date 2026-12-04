@@ -529,6 +529,8 @@ document.querySelectorAll('#nav button').forEach(b=>{
     $('pageTitle').textContent=TITLES[curPage]||'';
     $('pageHelpText').textContent=PAGE_HELP[curPage]||'';
     refreshCurrent();
+    // 新页面临时不可见时 ECharts 会按 0 宽初始化，等它真正布局完再画一次
+    requestAnimationFrame(()=>setTimeout(resizeAllCharts,60));
   };
 });
 $('pageHelpText').textContent=PAGE_HELP.overview;
@@ -539,17 +541,53 @@ function refreshCurrent(){
   $('updated').textContent='更新于 '+new Date().toLocaleTimeString('zh-CN');
 }
 
-/* ── 图表 ── */
+/* ── 图表：跟随容器尺寸（缩放/切页/隐藏页都能正确重算） ── */
 const charts={};
+const chartPending={};
 const PALETTE=['#3f5f85','#377a58','#9a6d2c','#74629b','#a4504a','#52798f'];
 const AXIS={axisLine:{lineStyle:{color:'#e2e5ea'}},axisTick:{show:false},
             axisLabel:{color:'#7b8494',fontSize:11},splitLine:{lineStyle:{color:'#eef0f3'}}};
 const GRID={left:40,right:14,top:18,bottom:26};
+
+/** 记录每个图的最后一次配置，容器尺寸变化时重放 */
 function chart(id,opt){
-  if(!charts[id]) charts[id]=echarts.init($(id),null,{renderer:'canvas'});
-  charts[id].setOption({color:PALETTE,...opt},true);
+  const el=$(id);
+  if(!el) return;
+  chartPending[id]={el,opt:{color:PALETTE,...opt}};
+  if(!el.clientWidth || !el.clientHeight) return; // 隐藏页：等可见时再画
+  if(!charts[id]) charts[id]=echarts.init(el,null,{renderer:'canvas'});
+  charts[id].setOption(chartPending[id].opt,true);
+  charts[id].resize();
 }
-window.addEventListener('resize',()=>Object.values(charts).forEach(c=>c.resize()));
+
+/** 容器尺寸一变就重算（缩放、窗口变化、侧栏折叠都覆盖） */
+const ro = new ResizeObserver(entries=>{
+  for(const e of entries){
+    const id=e.target.id;
+    const p=chartPending[id];
+    if(!p) continue;
+    if(!p.el.clientWidth || !p.el.clientHeight) continue;
+    if(!charts[id]) charts[id]=echarts.init(p.el,null,{renderer:'canvas'});
+    charts[id].resize();
+  }
+});
+function watchCharts(){
+  document.querySelectorAll('.chart').forEach(el=>{
+    if(!el.dataset.watched){ ro.observe(el); el.dataset.watched='1'; }
+  });
+}
+function resizeAllCharts(){
+  Object.entries(charts).forEach(([id,c])=>{
+    const el=$(id);
+    if(el && el.clientWidth){ c.resize(); }
+  });
+  // 隐藏页里还没初始化的，等它们可见时由 ResizeObserver 接手
+  Object.entries(chartPending).forEach(([id,p])=>{
+    if(p.el.clientWidth && p.el.clientHeight) chart(id,p.opt);
+  });
+}
+watchCharts();
+window.addEventListener('resize',resizeAllCharts);
 
 /* ── 概览 ── */
 async function loadOverview(){
@@ -953,7 +991,8 @@ function initSettingsSel(){
     localStorage.getItem('dyops-scale')||'1.08',v=>{
       localStorage.setItem('dyops-scale',v);
       document.documentElement.style.setProperty('--scale',v);
-      setTimeout(()=>Object.values(charts).forEach(c=>c.resize()),100);
+      // 等浏览器按新字号重排完，再让所有图重新量尺寸
+      requestAnimationFrame(()=>setTimeout(resizeAllCharts,80));
     });
   sel('sel-create-mode',[['html','HTML 排版渲染（本地、零成本）'],['video','视频模型生成'],['auto','自动（有模型就用）']],
     createMode,v=>{createMode=v;});
