@@ -1192,6 +1192,34 @@ const TOOLS = [
       const heartbeat = require('../heartbeat');
       const dash = require('../dashboard-url');
 
+      /** 现在有没有"真活"：scripted 待渲染 / 已批准待发布 */
+      const actionable = () => {
+        try {
+          const orders = store.listOrders() || [];
+          return orders.filter(
+            (o) =>
+              (o.stage === 'scripted' && Array.isArray(o.scenes) && o.scenes.length) ||
+              (o.stage === 'rendered' && o.approval === 'approved')
+          ).length;
+        } catch {
+          return 0;
+        }
+      };
+
+      /** 下一次该干活的时间（开工或投放），没有就 null */
+      const nextSlotAt = () => {
+        try {
+          const d = require('../daemon');
+          const info = d.info() || {};
+          const cands = [info.next_production_at, info.next_publish_at]
+            .map((x) => (x ? Date.parse(x) : NaN))
+            .filter((n) => Number.isFinite(n) && n > Date.now());
+          return cands.length ? Math.min(...cands) : null;
+        } catch {
+          return null;
+        }
+      };
+
       for (;;) {
         let st;
         try {
@@ -1208,23 +1236,55 @@ const TOOLS = [
         // 心跳由**工具**写，不是模型写：模型只需要等，不需要每几秒醒来一次
         heartbeat.beat({ gate: st.state, mode: 'gate' });
 
-        if (st.state === 'running') {
-          return {
-            ok: true,
-            data: { gate: 'GO', state: st.state, pending: store.listOrders().length, dashboard: dash.url() },
-            flow: flow(st),
-          };
-        }
         if (st.state === 'stopped') {
           heartbeat.beat({ gate: 'stopped', mode: 'gate', offline: true });
           return { ok: true, data: { gate: 'STOP', state: st.state, reason: st.reason }, flow: flow(st) };
         }
+
+        if (st.state === 'running') {
+          const todo = actionable();
+          if (todo > 0) {
+            return {
+              ok: true,
+              data: { gate: 'GO', state: st.state, actionable: todo, dashboard: dash.url() },
+              flow: flow(st),
+            };
+          }
+          // 运行中但没有活：**在工具里睡到下一个时间点或超时**，不要把空转甩给模型
+          const slot = nextSlotAt();
+          if (slot && slot > Date.now()) {
+            const waitMs = Math.min(pollMs, Math.max(0, deadline - Date.now()));
+            if (Date.now() >= deadline) {
+              return {
+                ok: true,
+                data: {
+                  gate: 'TIMEOUT',
+                  state: st.state,
+                  waited_s: timeoutS,
+                  waiting_for: 'schedule',
+                  next_at: new Date(slot).toISOString(),
+                  dashboard: dash.url(),
+                },
+                flow: { paused: false, stop: false, backend: 'up', next: 'gate' },
+              };
+            }
+            await sleep(waitMs);
+            continue;
+          }
+        }
+
         if (Date.now() >= deadline) {
-          // 停在这一状态上等满整个超时，说明它确实是"暂停"，不是"没动静"
+          // 停在这个状态上等满整个超时，说明它确实是"暂停"，不是"没动静"
           const g = st.state === 'paused' ? 'PAUSE' : 'TIMEOUT';
           return {
             ok: true,
-            data: { gate: g, state: st.state, waited_s: timeoutS, dashboard: dash.url() },
+            data: {
+              gate: g,
+              state: st.state,
+              waited_s: timeoutS,
+              waiting_for: st.state === 'paused' ? 'paused' : 'idle',
+              dashboard: dash.url(),
+            },
             flow: { paused: true, stop: false, backend: 'up', next: 'gate' },
           };
         }
