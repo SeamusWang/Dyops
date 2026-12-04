@@ -38,6 +38,83 @@ function pendingProduction() {
   return null;
 }
 
+/* ────────── 今日日程：几个投放点、每个点提前多久开工 ────────── */
+
+const DAY_FILE = () => p('daily_state.json');
+
+function dayKey(d = new Date()) {
+  return d.toISOString().slice(0, 10);
+}
+
+function readDay() {
+  try {
+    return JSON.parse(fs.readFileSync(DAY_FILE(), 'utf8'));
+  } catch {
+    return {};
+  }
+}
+
+function writeDay(obj) {
+  try {
+    fs.writeFileSync(DAY_FILE(), JSON.stringify(obj, null, 2), 'utf8');
+  } catch {
+    /* 写不了不影响主流程 */
+  }
+}
+
+/** 今天还差哪些活：每个投放点一条 */
+function todayPlan(cfg) {
+  const daemon = require('./daemon');
+  const dayStart = new Date();
+  dayStart.setHours(0, 0, 1, 0);
+  const slots = daemon.todaySlots(cfg, dayStart).map((t) => t.getTime());
+  const prepH = Number((cfg && cfg.schedule && cfg.schedule.prep_hours) || 3);
+  const grace = Number((cfg && cfg.schedule && cfg.schedule.prep_grace_minutes) || 30);
+  const now = Date.now();
+
+  const day = readDay();
+  const doneSlots = new Set(day[dayKey()] && day[dayKey()].published ? day[dayKey()].published : []);
+
+  return slots.map((t, i) => ({
+    index: i,
+    publishAt: t,
+    produceAt: t - prepH * 3600000,
+    graceUntil: t + grace * 60000,
+    done: doneSlots.has(t),
+    past: now > t + grace * 60000,
+  }));
+}
+
+/** 今天的所有投放点都发完了吗 */
+function allPublishedToday(cfg) {
+  const plan = todayPlan(cfg);
+  if (!plan.length) return true;
+  return plan.every((x) => x.done || x.past);
+}
+
+function markSlotPublished(publishAt) {
+  const day = readDay();
+  const k = dayKey();
+  day[k] = day[k] || { published: [], analysis_done: false };
+  if (!day[k].published.includes(publishAt)) day[k].published.push(publishAt);
+  writeDay(day);
+}
+
+function dailyAnalysisDone() {
+  const day = readDay();
+  const k = dayKey();
+  return !!(day[k] && day[k].analysis_done);
+}
+
+function markDailyAnalysis() {
+  const day = readDay();
+  const k = dayKey();
+  day[k] = day[k] || { published: [], analysis_done: false };
+  day[k].analysis_done = true;
+  day[k].analysis_at = nowIso();
+  writeDay(day);
+}
+
 function actionable(store) {
   const orders = store.listOrders() || [];
   return {
@@ -80,7 +157,17 @@ async function runLoop(opts = {}) {
 
     if (st.state === 'running' && createOn) {
       const { toRender, toPublish } = actionable(store);
+      const cfg = (() => {
+        try {
+          return cfgmod.load().config;
+        } catch {
+          return null;
+        }
+      })();
+      const plan = todayPlan(cfg);
+      const nowT = Date.now();
 
+      // ① 有脚本：渲染（渲染本身不挑时间，反正要提前做出来）
       if (toRender.length && opts.renderFn) {
         const o = toRender[0];
         try {
@@ -92,10 +179,13 @@ async function runLoop(opts = {}) {
         continue;
       }
 
-      if (toPublish.length && opts.publishFn) {
+      // ② 已批准 + 到了投放时间：发布
+      const dueSlot = plan.find((s) => !s.done && nowT >= s.publishAt);
+      if (toPublish.length && opts.publishFn && dueSlot) {
         const o = toPublish[0];
         try {
           const r = await opts.publishFn(o);
+          if (r && r.ok) markSlotPublished(dueSlot.publishAt);
           did.push({ step: 'publish', order: o.id, ok: !!(r && r.ok) });
         } catch (e) {
           did.push({ step: 'publish', order: o.id, ok: false, error: e.message });
@@ -103,9 +193,45 @@ async function runLoop(opts = {}) {
         continue;
       }
 
-      const task = pendingProduction();
-      if (task) return { gate: 'NEED_WORK', state: 'running', kind: 'produce', task, did, started_at: startedAt };
+      // ③ 到了某个投放点的开工时间，但手上还没有成品 → 该你写内容了
+      const needProduce = plan.find((s) => !s.done && !s.past && nowT >= s.produceAt && toPublish.length === 0);
+      if (needProduce) {
+        return {
+          gate: 'NEED_WORK',
+          state: 'running',
+          kind: 'produce',
+          task: {
+            publish_at: new Date(needProduce.publishAt).toISOString(),
+            produce_by: new Date(needProduce.produceAt).toISOString(),
+            grace_until: new Date(needProduce.graceUntil).toISOString(),
+          },
+          plan,
+          did,
+          started_at: startedAt,
+        };
+      }
 
+      // ④ 今天的投放点都完事了 → 进入数据分析（一天一次）
+      if (allPublishedToday(cfg) && !dailyAnalysisDone()) {
+        markDailyAnalysis();
+        let material = null;
+        try {
+          material = require('./review').dailyMaterial ? require('./review').dailyMaterial() : null;
+        } catch {
+          material = null;
+        }
+        return {
+          gate: 'NEED_WORK',
+          state: 'running',
+          kind: 'analysis',
+          task: { date: dayKey(), published_slots: plan.filter((s) => s.done).length },
+          material,
+          did,
+          started_at: startedAt,
+        };
+      }
+
+      // ⑤ 单条作品的 2h/24h 复盘
       try {
         const due = require('./review').pendingReviews();
         if (due.length) {
@@ -151,4 +277,14 @@ async function runLoop(opts = {}) {
   };
 }
 
-module.exports = { runLoop, pendingProduction, actionable };
+module.exports = {
+  runLoop,
+  pendingProduction,
+  actionable,
+  todayPlan,
+  allPublishedToday,
+  markSlotPublished,
+  dailyAnalysisDone,
+  markDailyAnalysis,
+  dayKey,
+};

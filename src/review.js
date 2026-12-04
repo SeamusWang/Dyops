@@ -94,4 +94,35 @@ function commit({ order, after_h, claim, scope = 'general', confidence = 0.3 }) 
   return { ok: true };
 }
 
-module.exports = { pendingReviews, buildMaterial, commit, DUE_AFTER_H };
+/** 当日整体分析用的材料：今天发了什么、产出多少、有没有平台数据 */
+function dailyMaterial(date = new Date().toISOString().slice(0, 10)) {
+  const store = require('./store');
+  const orders = (store.listOrders() || []).filter((o) => String(o.published_at || '').startsWith(date));
+  const works = readJsonl(p('works.jsonl')).filter((w) => String(w.published_at || '').startsWith(date));
+
+  const byNiche = {};
+  for (const o of orders) {
+    const k = o.niche || (o.brief && o.brief.niche) || '未分类';
+    byNiche[k] = (byNiche[k] || 0) + 1;
+  }
+
+  return {
+    date,
+    published: orders.length,
+    by_niche: byNiche,
+    items: orders.map((o) => ({
+      id: o.id,
+      platform: o.platform,
+      niche: o.niche || null,
+      title: o.title || o.topic || null,
+      published_at: o.published_at,
+    })),
+    platform_works: works.slice(0, 20),
+    has_platform_data: works.length > 0,
+    note: works.length
+      ? '平台数据来自 works.jsonl'
+      : '今天没有平台数据（数据回收未接入），只能做定性复盘：哪个角度更像人话、哪条节奏更好。',
+  };
+}
+
+module.exports = { pendingReviews, buildMaterial, commit, dailyMaterial, DUE_AFTER_H };
