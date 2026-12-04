@@ -1,0 +1,13 @@
+{
+  "id": "base-anim",
+  "name": "深色大字",
+  "version": 3,
+  "mode": "anim",
+  "description": "深色 + 发光高亮 + 幽灵序号 + 颗粒质感。适合观点、反常识、金句类内容。",
+  "size": [1080, 1920],
+  "fps": 15,
+  "perScene": 3,
+  "tags": ["深色", "大字", "观点", "抖音"],
+  "safeArea": { "top": 260, "bottom": 380, "left": 96, "right": 140 },
+  "variables": { "SCENES": { "type": "array", "required": true } }
+}

@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dyops · 控制台</title>
+<style>
+  :root{
+    --bg:#0f1115; --card:#171a21; --card2:#1c2028; --line:#252a34;
+    --fg:#e6e9ef; --fg2:#8b93a3; --fg3:#5b6272;
+    --blue:#4f8cff; --green:#3fb950; --amber:#d29922; --red:#f85149;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--fg);
+    font:13px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{display:grid;grid-template-columns:188px 1fr;height:100vh;overflow:hidden}
+
+  /* ── sidebar ── */
+  .side{background:#0c0e12;border-right:1px solid var(--line);padding:16px 10px;display:flex;flex-direction:column}
+  .brand{display:flex;align-items:center;gap:8px;padding:4px 8px 18px;font-weight:600;letter-spacing:.4px}
+  .brand i{width:9px;height:9px;border-radius:3px;background:var(--blue);display:block}
+  .nav{display:flex;flex-direction:column;gap:2px}
+  .nav a{
+    color:var(--fg2);text-decoration:none;padding:7px 10px;border-radius:7px;
+    display:flex;align-items:center;gap:9px;font-size:13px;
+  }
+  .nav a:hover{background:#151920;color:var(--fg)}
+  .nav a.on{background:#1b2230;color:var(--fg);font-weight:500}
+  .nav a .dot{margin-left:auto;font-variant-numeric:tabular-nums;font-size:11px;color:var(--blue)}
+  .side .foot{margin-top:auto;font-size:11px;color:var(--fg3);padding:8px;line-height:1.7}
+  .side .foot b{color:var(--fg2);font-weight:500}
+
+  /* ── main ── */
+  .main{display:flex;flex-direction:column;overflow:hidden}
+  .top{
+    display:flex;align-items:center;gap:14px;padding:11px 20px;
+    border-bottom:1px solid var(--line);background:#12151b;flex:none;
+  }
+  .pill{display:inline-flex;align-items:center;gap:7px;font-size:12px;padding:4px 10px;border-radius:20px;
+        background:#1a1f28;border:1px solid var(--line)}
+  .pill .d{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(63,185,80,.15)}
+  .pill.paused .d{background:var(--amber);box-shadow:0 0 0 3px rgba(210,153,34,.15)}
+  .pill.stopped .d{background:var(--fg3);box-shadow:none}
+  .top .sep{width:1px;height:18px;background:var(--line)}
+  .top .meta{color:var(--fg2);font-size:12px}
+  .top .meta b{color:var(--fg);font-weight:500;font-family:var(--mono)}
+  .grow{flex:1}
+  .btn{
+    border:1px solid var(--line);background:#1a1f28;color:var(--fg);
+    padding:5px 12px;border-radius:7px;font-size:12px;cursor:pointer;font-family:inherit;
+  }
+  .btn:hover{background:#222836}
+  .btn.danger{color:var(--red);border-color:#3a2226}
+  .btn.danger:hover{background:#2a1a1d}
+  .btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.ghost{background:transparent}
+
+  .scroll{overflow-y:auto;padding:18px 20px 40px;display:flex;flex-direction:column;gap:14px}
+  .scroll::-webkit-scrollbar{width:9px}
+  .scroll::-webkit-scrollbar-thumb{background:#242a35;border-radius:9px}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px}
+  .card .hd{
+    display:flex;align-items:center;gap:8px;padding:11px 16px;border-bottom:1px solid var(--line);
+    font-size:12px;color:var(--fg2);
+  }
+  .card .hd b{color:var(--fg);font-weight:500;font-size:13px}
+  .card .hd .r{margin-left:auto}
+  .pad{padding:16px}
+
+  /* KPI */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:13px 15px}
+  .kpi .k{font-size:11.5px;color:var(--fg2)}
+  .kpi .v{font-size:26px;font-weight:600;font-family:var(--mono);letter-spacing:-.5px;margin-top:3px}
+  .kpi .v small{font-size:12px;color:var(--fg3);font-weight:400;margin-left:4px;font-family:inherit}
+  .kpi .bar{height:3px;border-radius:3px;background:#232833;margin-top:9px;overflow:hidden}
+  .kpi .bar i{display:block;height:100%;background:var(--blue);border-radius:3px}
+
+  /* two col */
+  .cols{display:grid;grid-template-columns:1.55fr 1fr;gap:12px;align-items:start}
+
+  /* stage rail */
+  .stages{display:flex;align-items:center;gap:0;margin:16px 0 14px}
+  .stage{display:flex;align-items:center;flex:1}
+  .stage .n{
+    width:20px;height:20px;border-radius:50%;border:1.5px solid #2d3442;color:var(--fg3);
+    display:grid;place-items:center;font-size:10px;flex:none;background:#12151b;
+  }
+  .stage .lb{font-size:11px;color:var(--fg3);margin-left:6px;white-space:nowrap}
+  .stage.done .n{background:var(--green);border-color:var(--green);color:#0b1a0e}
+  .stage.done .lb{color:var(--fg2)}
+  .stage.on .n{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 0 0 4px rgba(79,140,255,.16)}
+  .stage.on .lb{color:var(--fg);font-weight:500}
+  .stage .ln{flex:1;height:1.5px;background:#232833;margin:0 8px;min-width:8px}
+  .stage.done .ln{background:#2a3d31}
+
+  .prog{height:4px;background:#232833;border-radius:4px;overflow:hidden;margin:10px 0 8px}
+  .prog i{display:block;height:100%;background:linear-gradient(90deg,#4f8cff,#6ea3ff);border-radius:4px;transition:width .6s}
+
+  .rowline{display:flex;gap:18px;color:var(--fg2);font-size:12px;flex-wrap:wrap}
+  .rowline b{color:var(--fg);font-family:var(--mono);font-weight:500}
+
+  .logs{
+    margin-top:14px;background:#0c0e12;border:1px solid var(--line);border-radius:8px;
+    padding:9px 11px;font-family:var(--mono);font-size:11.5px;line-height:1.85;
+    color:var(--fg2);max-height:104px;overflow:hidden;
+  }
+  .logs div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .logs .t{color:#4a5162}
+  .logs .ok{color:var(--green)}
+  .logs .warn{color:var(--amber)}
+
+  /* empty state */
+  .empty{padding:34px 20px;text-align:center}
+  .empty .ic{width:44px;height:44px;border-radius:50%;border:1.5px dashed #2d3442;margin:0 auto 12px}
+  .empty h3{margin:0 0 6px;font-size:14px;font-weight:500}
+  .empty p{margin:0 0 14px;color:var(--fg2);font-size:12px}
+  .empty .hint{color:var(--fg3);font-size:11.5px;margin-top:12px}
+
+  /* next up */
+  .nextitem{display:flex;gap:11px;padding:11px 0;border-bottom:1px dashed #222833}
+  .nextitem:last-child{border-bottom:0}
+  .nextitem .when{font-family:var(--mono);font-size:12px;color:var(--blue);width:56px;flex:none}
+  .nextitem .what{font-size:12.5px}
+  .nextitem .sub{color:var(--fg3);font-size:11.5px;margin-top:2px}
+
+  .quota{display:grid;grid-template-columns:1fr 1fr;gap:9px 14px;margin-top:6px}
+  .qrow{font-size:11.5px;color:var(--fg2)}
+  .qrow .l{display:flex;justify-content:space-between;margin-bottom:4px}
+  .qrow .l b{font-family:var(--mono);color:var(--fg);font-weight:500}
+  .qbar{height:3px;background:#232833;border-radius:3px;overflow:hidden}
+  .qbar i{display:block;height:100%;background:var(--blue)}
+
+  /* charts */
+  .charts{display:grid;grid-template-columns:1.55fr 1fr;gap:12px}
+  .legend{display:flex;gap:12px;font-size:11px;color:var(--fg2);align-items:center;flex-wrap:wrap}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .legend i{width:8px;height:8px;border-radius:2px;display:block}
+
+  /* timeline */
+  .tl{display:flex;flex-direction:column}
+  .tli{display:flex;gap:11px;padding:9px 0;border-bottom:1px solid #1d222b;font-size:12.5px}
+  .tli:last-child{border-bottom:0}
+  .tli .ic{width:18px;height:18px;border-radius:5px;display:grid;place-items:center;font-size:10px;flex:none;margin-top:1px}
+  .tli.ok .ic{background:#12301b;color:var(--green)}
+  .tli.warn .ic{background:#2e2611;color:var(--amber)}
+  .tli.bad .ic{background:#31161a;color:var(--red)}
+  .tli .tm{color:var(--fg3);font-family:var(--mono);font-size:11.5px;width:44px;flex:none}
+  .tli .tx{color:var(--fg)}
+  .tli .mt{color:var(--fg3);font-size:11.5px;margin-left:7px}
+  .tli .cost{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--fg2)}
+
+  /* approval */
+  .appr{display:flex;gap:12px}
+  .thumb{
+    width:74px;height:132px;border-radius:7px;flex:none;border:1px solid var(--line);
+    background:linear-gradient(160deg,#1d2533,#141922);display:grid;place-items:center;
+    color:var(--fg3);font-size:10px;position:relative;overflow:hidden;
+  }
+  .thumb:after{content:"";position:absolute;left:0;right:0;bottom:0;height:34px;background:linear-gradient(transparent,#0d1016)}
+  .appr .info{flex:1;min-width:0}
+  .appr h4{margin:0 0 3px;font-size:13px;font-weight:500}
+  .appr .sub{color:var(--fg3);font-size:11.5px;margin-bottom:8px}
+  .appr .txt{color:var(--fg2);font-size:12px;margin-bottom:8px;line-height:1.6}
+  .checks{display:flex;gap:10px;font-size:11.5px;color:var(--green);margin-bottom:10px}
+  .appr .acts{display:flex;gap:7px}
+
+  .badge{font-size:10.5px;padding:1.5px 7px;border-radius:20px;border:1px solid var(--line);color:var(--fg2)}
+  .badge.g{color:var(--green);border-color:#1f3a26;background:#12211a}
+  .badge.a{color:var(--amber);border-color:#3a3016;background:#221d10}
+
+  @media (max-width:1080px){
+    .app{grid-template-columns:64px 1fr}
+    .brand span,.nav a span,.side .foot{display:none}
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .cols,.charts{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <aside class="side">
+    <div class="brand"><i></i><span>dyops</span></div>
+    <nav class="nav">
+      <a href="#" class="on"><span>概览</span></a>
+      <a href="#"><span>内容</span><em class="dot">12</em></a>
+      <a href="#"><span>日历</span></a>
+      <a href="#"><span>待审</span><em class="dot">1</em></a>
+      <a href="#"><span>数据</span></a>
+      <a href="#"><span>成本</span></a>
+      <a href="#"><span>模型</span></a>
+      <a href="#"><span>调度</span></a>
+      <a href="#"><span>账号</span></a>
+      <a href="#"><span>日志</span></a>
+    </nav>
+    <div class="foot">
+      <div><b>@你的账号</b> · 抖音</div>
+      <div>下次动作 18:37</div>
+      <div style="margin-top:6px;color:#3f4655">v0.1.0 · 本地运行</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="top">
+      <div class="pill" id="statePill"><span class="d"></span><span id="stateText">运行中</span></div>
+      <div class="sep"></div>
+      <div class="meta">今日花费 <b>¥2.34</b> / ¥20</div>
+      <div class="sep"></div>
+      <div class="meta">预算 <b>12%</b></div>
+      <div class="grow"></div>
+      <button class="btn ghost" id="demoBtn">切换演示：空闲</button>
+      <button class="btn" id="pauseBtn">暂停</button>
+      <button class="btn danger" id="stopBtn">停止</button>
+    </div>
+
+    <div class="scroll" id="scroll"></div>
+  </div>
+</div>
+
+<script>
+const running = {
+  state:"running", stateText:"运行中",
+  kpis:[
+    {k:"今日创作", v:"1", s:"/ 2 条", pct:50},
+    {k:"今日发布", v:"1", s:"/ 2 条", pct:50},
+    {k:"待审", v:"1", s:"条", pct:100},
+    {k:"今日花费", v:"¥2.34", s:"/ ¥20", pct:12, color:"var(--green)"}
+  ],
+  stage:{labels:["采集","选题","编剧","渲染","质检","待审","发布"], on:3},
+  current:{
+    id:"ord_20261204_01", title:"AI 剪辑的三个反常识",
+    detail:"渲染 v2 · 12 个分镜，已完成 7 个", progress:0.62,
+    elapsed:"2 分 14 秒", eta:"预计还需 50 秒", cost:"¥0.42"
+  },
+  logs:[
+    {t:"09:14:02", c:"", m:"scene 5/12 → ffmpeg 编码中"},
+    {t:"09:13:51", c:"ok", m:"scene 4/12 done (2.1s)"},
+    {t:"09:13:40", c:"ok", m:"TTS 生成完成 12 段，用时 8.4s"},
+    {t:"09:13:12", c:"warn", m:"v1 质检未过：scene 3 字幕溢出 → 已自动重渲"}
+  ],
+  next:[
+    {when:"18:37", what:"发布第 2 条", sub:"已渲染 · 待你批准 · 窗口 18:30-19:20"},
+    {when:"明天", what:"开始创作", sub:"窗口 08:30-11:00 · 还差 1 条额度"}
+  ],
+  quota:[
+    {k:"创作", a:1, b:2}, {k:"发布", a:1, b:2},
+    {k:"渲染", a:3, b:6}, {k:"预算", a:2.34, b:20, unit:"¥"}
+  ],
+  timeline:[
+    {s:"ok", t:"09:14", tx:"渲染完成", m:"ord_01 v2 · 31.2s", cost:"¥0.42"},
+    {s:"warn", t:"09:13", tx:"质检未过，自动重渲", m:"scene 3 字幕溢出"},
+    {s:"ok", t:"09:05", tx:"编剧完成", m:"12 个分镜"},
+    {s:"ok", t:"09:02", tx:"选题确定", m:"「AI 剪辑的三个反常识」"},
+    {s:"ok", t:"08:58", tx:"采集 47 条热点", m:"LLM 粗筛后剩 8 条", cost:"¥0.03"}
+  ]
+};
+
+const idle = {
+  state:"stopped", stateText:"已停止",
+  kpis:[
+    {k:"今日创作", v:"0", s:"/ 2 条", pct:0},
+    {k:"今日发布", v:"0", s:"/ 2 条", pct:0},
+    {k:"待审", v:"0", s:"条", pct:0},
+    {k:"今日花费", v:"¥0.00", s:"/ ¥20", pct:0}
+  ],
+  empty:true
+};
+
+let data = running;
+
+function render(){
+  const el = document.getElementById('scroll');
+  document.getElementById('stateText').textContent = data.stateText;
+  document.getElementById('statePill').className = 'pill ' + (data.state === 'stopped' ? 'stopped' : data.state === 'paused' ? 'paused' : '');
+  document.getElementById('demoBtn').textContent = data.empty ? '切换演示：运行中' : '切换演示：空闲';
+
+  let h = '';
+
+  // KPI
+  h += '<div class="kpis">';
+  data.kpis.forEach(k=>{
+    const col = k.color || 'var(--blue)';
+    h += `<div class="kpi"><div class="k">${k.k}</div>
+      <div class="v">${k.v}<small>${k.s}</small></div>
+      <div class="bar"><i style="width:${k.pct}%;background:${col}"></i></div></div>`;
+  });
+  h += '</div>';
+
+  if(data.empty){
+    h += `<div class="card"><div class="empty">
+      <div class="ic"></div>
+      <h3>创作已关闭</h3>
+      <p>开启后每天最多 2 条，渲染完成需要你批准才会发布</p>
+      <button class="btn primary">开启创作</button>
+      <div class="hint">上次活动：今天 09:12 已发布 1 条 · 查看历史</div>
+    </div></div>`;
+    el.innerHTML = h; return;
+  }
+
+  // current + next
+  h += '<div class="cols">';
+
+  // current activity
+  h += `<div class="card">
+    <div class="hd"><b>正在制作</b><span class="badge">${data.current.id}</span>
+      <span class="r badge">查看制片单 →</span></div>
+    <div class="pad">`;
+
+  h += '<div class="stages">';
+  data.stage.labels.forEach((lb,i)=>{
+    const cls = i < data.stage.on ? 'done' : i === data.stage.on ? 'on' : '';
+    h += `<div class="stage ${cls}"><span class="n">${i<data.stage.on?'✓':i+1}</span><span class="lb">${lb}</span>`;
+    if(i < data.stage.labels.length-1) h += '<span class="ln"></span>';
+    h += '</div>';
+  });
+  h += '</div>';
+
+  h += `<div style="font-size:13px;font-weight:500;margin-bottom:2px">${data.current.title}</div>
+    <div class="prog"><i style="width:${data.current.progress*100}%"></i></div>
+    <div class="rowline">
+      <span>阶段：${data.current.detail}</span>
+    </div>
+    <div class="rowline" style="margin-top:6px">
+      <span>已用 <b>${data.current.elapsed}</b></span>
+      <span>${data.current.eta}</span>
+      <span>花费 <b>${data.current.cost}</b></span>
+    </div>`;
+
+  h += '<div class="logs">';
+  data.logs.forEach(l=>{
+    h += `<div><span class="t">${l.t}</span> &nbsp;<span class="${l.c}">${l.m}</span></div>`;
+  });
+  h += '</div></div></div>';
+
+  // next
+  h += `<div class="card"><div class="hd"><b>下一步</b></div><div class="pad" style="padding-top:4px">`;
+  data.next.forEach(n=>{
+    h += `<div class="nextitem"><div class="when">${n.when}</div>
+      <div><div class="what">${n.what}</div><div class="sub">${n.sub}</div></div></div>`;
+  });
+  h += '<div style="height:10px"></div>';
+  h += '<div style="font-size:11.5px;color:var(--fg3);margin-bottom:8px">今日额度</div><div class="quota">';
+  data.quota.forEach(q=>{
+    const pct = Math.min(100, q.a/q.b*100);
+    const col = pct > 85 ? 'var(--red)' : pct > 60 ? 'var(--amber)' : 'var(--blue)';
+    h += `<div class="qrow"><div class="l"><span>${q.k}</span><b>${q.unit||''}${q.a}/${q.unit||''}${q.b}</b></div>
+      <div class="qbar"><i style="width:${pct}%;background:${col}"></i></div></div>`;
+  });
+  h += '</div></div></div>';
+  h += '</div>';
+
+  // charts
+  h += '<div class="charts">';
+  h += `<div class="card"><div class="hd"><b>播放趋势</b><span>近 7 天</span>
+      <span class="r legend"><span><i style="background:#4f8cff"></i>播放</span>
+      <span><i style="background:#3fb950"></i>完播率</span></span></div>
+    <div class="pad">${lineChart()}</div></div>`;
+
+  h += `<div class="card"><div class="hd"><b>成本分布</b><span>今日 ¥2.34</span></div>
+    <div class="pad">${costChart()}</div></div>`;
+  h += '</div>';
+
+  // approval + timeline
+  h += '<div class="charts" style="grid-template-columns:1fr 1.55fr">';
+  h += `<div class="card"><div class="hd"><b>待审</b><span class="badge a">1 条</span></div>
+    <div class="pad"><div class="appr">
+      <div class="thumb">31s</div>
+      <div class="info">
+        <h4>AI 剪辑的三个反常识</h4>
+        <div class="sub">31.2s · v2 · ¥0.42 · 1080×1920</div>
+        <div class="checks"><span>✓ 质检通过</span><span>✓ AI 标识</span><span>✓ 无违规词</span></div>
+        <div class="txt">你以为剪辑难的是节奏，其实是取舍……</div>
+        <div class="acts">
+          <button class="btn primary">通过</button>
+          <button class="btn">驳回</button>
+          <button class="btn ghost">预览</button>
+        </div>
+      </div>
+    </div></div></div>`;
+
+  h += `<div class="card"><div class="hd"><b>活动流</b><span class="r">今天</span></div>
+    <div class="pad" style="padding-top:6px"><div class="tl">`;
+  data.timeline.forEach(t=>{
+    h += `<div class="tli ${t.s}"><div class="ic">${t.s==='ok'?'✓':t.s==='warn'?'!':'×'}</div>
+      <div class="tm">${t.t}</div>
+      <div class="tx">${t.tx}<span class="mt">${t.m}</span></div>
+      <div class="cost">${t.cost||''}</div></div>`;
+  });
+  h += '</div></div></div></div>';
+
+  el.innerHTML = h;
+}
+
+function lineChart(){
+  const days = ['11/28','11/29','11/30','12/01','12/02','12/03','12/04'];
+  const plays = [820, 1340, 960, 2180, 1560, 3020, 1840];
+  const comp  = [31, 42, 35, 55, 44, 61, 48];
+  const W=520, H=150, pl=34, pr=10, pt=12, pb=24;
+  const maxP = 3200;
+  const x = i => pl + i*(W-pl-pr)/(days.length-1);
+  const y = v => pt + (1-v/maxP)*(H-pt-pb);
+  let pts = plays.map((v,i)=>`${x(i)},${y(v)}`).join(' ');
+  let area = `${pl},${H-pb} ${pts} ${x(plays.length-1)},${H-pb}`;
+  let g = '';
+  [0,800,1600,2400,3200].forEach(v=>{
+    g += `<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="#232833" stroke-width="1"/>
+          <text x="${pl-6}" y="${y(v)+3.5}" fill="#5b6272" font-size="9" text-anchor="end" font-family="monospace">${v}</text>`;
+  });
+  let dots = plays.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="2.6" fill="#4f8cff"/>`).join('');
+  let labels = days.map((d,i)=>`<text x="${x(i)}" y="${H-7}" fill="#5b6272" font-size="9" text-anchor="middle">${d}</text>`).join('');
+  // completion second axis (scaled)
+  const yc = v => pt + (1-v/80)*(H-pt-pb);
+  let cpts = comp.map((v,i)=>`${x(i)},${yc(v)}`).join(' ');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="150">
+    <defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4f8cff" stop-opacity=".26"/>
+      <stop offset="100%" stop-color="#4f8cff" stop-opacity="0"/></linearGradient></defs>
+    ${g}
+    <polygon points="${area}" fill="url(#g1)"/>
+    <polyline points="${pts}" fill="none" stroke="#4f8cff" stroke-width="2" stroke-linejoin="round"/>
+    <polyline points="${cpts}" fill="none" stroke="#3fb950" stroke-width="1.6" stroke-dasharray="3 3" opacity=".85"/>
+    ${dots}${labels}
+  </svg>`;
+}
+
+function costChart(){
+  const rows = [
+    {k:'LLM',  v:0.62, c:'#4f8cff'},
+    {k:'渲染',  v:0,    c:'#3fb950'},
+    {k:'TTS',  v:0.18, c:'#d29922'},
+    {k:'视频模型', v:1.54, c:'#a371f7'}
+  ];
+  const max = 1.6;
+  let h = '<div style="display:flex;flex-direction:column;gap:13px;padding-top:2px">';
+  rows.forEach(r=>{
+    const pct = Math.min(100, r.v/max*100);
+    h += `<div>
+      <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--fg2);margin-bottom:4px">
+        <span>${r.k}</span><span style="font-family:var(--mono);color:var(--fg)">¥${r.v.toFixed(2)}</span></div>
+      <div style="height:7px;background:#232833;border-radius:4px;overflow:hidden">
+        <i style="display:block;height:100%;width:${pct}%;background:${r.c};border-radius:4px"></i></div>
+    </div>`;
+  });
+  h += '</div>';
+  h += `<div style="margin-top:16px;padding-top:12px;border-top:1px dashed #222833;font-size:11.5px;color:var(--fg3);line-height:1.9">
+    今日 8 次模型调用 · 平均单条 ¥0.42<br>
+    <span style="color:var(--amber)">视频模型占 66%</span> · 建议下调配额</div>`;
+  return h;
+}
+
+document.getElementById('demoBtn').onclick = () => {
+  data = data.empty ? running : idle;
+  render();
+};
+document.getElementById('pauseBtn').onclick = e => {
+  const p = document.getElementById('statePill');
+  const on = p.className.includes('paused');
+  p.className = on ? 'pill' : 'pill paused';
+  document.getElementById('stateText').textContent = on ? '运行中' : '已暂停';
+  e.target.textContent = on ? '暂停' : '继续';
+};
+document.getElementById('stopBtn').onclick = () => {
+  if(confirm('停止后当前这条会跑完再停。确定？')){
+    document.getElementById('statePill').className = 'pill stopped';
+    document.getElementById('stateText').textContent = '已停止';
+  }
+};
+
+render();
+</script>
+</body>
+</html>

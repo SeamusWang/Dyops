@@ -1,0 +1,71 @@
+# ─────────────────────────────────────────────
+# 依赖与运行时二进制（体积大，不进仓库）
+# ─────────────────────────────────────────────
+node_modules/
+
+# 便携运行时：只保留目录结构，二进制走 Release 下载
+runtime/node/*
+runtime/ffmpeg/bin/*
+
+# 安装包
+installers/*.exe
+installers/*.msi
+
+# 例外：保留目录占位和说明
+!runtime/README.md
+!runtime/node/.gitkeep
+!runtime/ffmpeg/bin/.gitkeep
+!installers/README.md
+!installers/.gitkeep
+
+# ─────────────────────────────────────────────
+# 数据与密钥（绝对不能入库）
+# ─────────────────────────────────────────────
+.dyops/
+dyops-data/
+config.yaml
+secrets.json
+*.key
+.env
+.env.*
+
+accounts/
+media/
+runs/
+orders/
+drafts/
+trends/
+backups/
+usage.jsonl
+learnings.jsonl
+metrics.jsonl
+works.jsonl
+index.jsonl
+hosts.json
+
+# ─────────────────────────────────────────────
+# 产物
+# ─────────────────────────────────────────────
+*.mp4
+*.mov
+*.wav
+*.mp3
+*.m4a
+*.png
+*.jpg
+*.jpeg
+!templates/**/*.png
+!docs/**/*.png
+
+# ─────────────────────────────────────────────
+# 系统与编辑器
+# ─────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+.vscode/
+.idea/
+__pycache__/
+*.pyc

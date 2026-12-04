@@ -1,0 +1,17 @@
+{
+  "id": "base-quote",
+  "name": "观点卡片（静帧）",
+  "version": 1,
+  "mode": "static",
+  "description": "旧的静帧卡片版：每个场景一张截图，用 duration 撑时间。保留用于对比和降级。",
+  "size": [1080, 1920],
+  "fps": 30,
+  "tags": ["静帧", "降级"],
+  "variables": {
+    "EYEBROW": { "type": "string", "default": "dyops" },
+    "KICKER": { "type": "string", "default": "今天聊一个反常识" },
+    "TITLE": { "type": "text", "required": true, "maxChars": 24 },
+    "SUB": { "type": "text", "default": "" },
+    "PROGRESS": { "type": "number", "min": 0, "max": 100, "default": 0 }
+  }
+}

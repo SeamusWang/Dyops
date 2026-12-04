@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "dyops": {
+      "command": "node",
+      "args": ["<ABSOLUTE_PATH_TO_PROJECT>/bin/dyops.js", "mcp"],
+      "env": {
+        "DYOPS_HOME": "<ABSOLUTE_PATH_TO_PROJECT>/.dyops"
+      }
+    }
+  }
+}

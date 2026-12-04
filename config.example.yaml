@@ -1,0 +1,171 @@
+# dyops 配置示例
+# 复制为 config.yaml 后修改。改完跑：node bin/dyops.js config check
+# 所有字段都有默认值，这份文件是"全量 + 注释"，不是必须全部填。
+
+# ─────────────────────────────────────────────
+# 账号
+# ─────────────────────────────────────────────
+accounts:
+  - id: default
+    platform: douyin          # douyin | shipinhao | xiaohongshu | bilibili
+    enabled: true
+    # 浏览器 profile 由 login 命令生成，不要手填
+    profile: accounts/default/profile
+
+# ─────────────────────────────────────────────
+# 赛道与策略
+# ─────────────────────────────────────────────
+strategy:
+  niche:
+    mode: fixed               # fixed | mixed | auto
+    fixed: ["AI工具"]
+    mixed: ["AI工具", "效率办公"]
+  explore_ratio: 0.35         # 探索比例。前期可 0.5，跑 30 条后降到 0.1
+  max_same_template_streak: 2 # 同模板连发上限
+  max_same_hook_streak: 3
+  min_relevance: 0.55         # 热点与赛道的相关度阈值，低于直接丢弃
+
+# ─────────────────────────────────────────────
+# 模型白名单（llm 必选，其余可为空）
+# ─────────────────────────────────────────────
+models:
+  llm:
+    allow: [deepseek-chat, qwen-max]
+    default: deepseek-chat
+    fallback: [qwen-max]
+    # 这里只是记录"我打算用哪个模型"，不需要配任何环境变量。
+    # dyops 自己不调 LLM —— 大模型由 agent 宿主出，key 也在宿主那边管。
+
+  tts:
+    provider: dashscope             # dashscope（qwen，最像真人）/ edge（免费）/ none
+    # key 不走环境变量：用 `dyops secrets set dashscope`，加密保存在本机
+    voice: Cherry                   # dashscope: Cherry/Serena/Ethan；edge: zh-CN-YunxiNeural
+    rate_pct: -4                    # 语速百分比，负数更慢更稳
+    fallback_without_voice: true    # 没有好 TTS 时：true=这条不加台词，false=报错停下
+
+  image:
+    allow: []                       # 空 = 禁用文生图
+    default: null
+
+  video_gen:
+    allow: []                       # 空 = 只用 HTML 渲染
+    default: null                   # 例：kling-std（按秒计费，谨慎）
+
+  asr:
+    allow: [local-whisper]
+    default: local-whisper
+    model: small                    # tiny | base | small | medium | large-v3
+
+# ─────────────────────────────────────────────
+# 创作总开关
+# ─────────────────────────────────────────────
+# 默认全关。装完之后系统什么都不会自己创作，
+# 必须先显式打开，这是有意为之的。
+create:
+  enabled: false            # ← 默认 false。改成 true 才会按日程创作
+  auto_start_session: false # 到点是否自动唤起 agent 会话（默认不，先手动跑通）
+
+production:
+  mode: auto                        # auto | html_only | video_api_only | mixed
+  resolution: [1080, 1920]
+  fps: 30
+  max_versions: 3                   # 最多修改几版，第 4 版强制人工
+  ai_label: true                    # 发布时在平台勾选"AI生成"声明；不烧进画面
+
+# ─────────────────────────────────────────────
+# 配额（硬限制，agent 不能改）
+# ─────────────────────────────────────────────
+quota:
+  create_per_day: 2
+  publish_per_day: 2
+  publish_per_hour: 1
+  render_per_day: 6
+  concurrent_orders: 1
+  concurrent_subagents: 3
+  session_max_minutes: 240
+  task_max_minutes: 30
+
+# ─────────────────────────────────────────────
+# 预算
+# ─────────────────────────────────────────────
+budget:
+  daily_cny: 20
+  monthly_cny: 400
+  per_clip_cny: 3
+  categories: { llm: 8, video_gen: 10, tts: 1, image: 1 }
+  on_exceed: downgrade              # block | downgrade | warn
+
+# ─────────────────────────────────────────────
+# 调度
+# ─────────────────────────────────────────────
+schedule:
+  mode: window                      # interval | window | learned
+  count_per_day: 2
+  daily_windows: ["12:00-12:40", "18:30-19:20", "21:00-22:00"]
+  create_windows: ["08:30-11:00", "17:00-20:00"]
+  silent_hours: ["00:00-08:00"]
+  jitter_minutes: 8
+  misfire_policy: run_once          # 关机错过只补一次
+
+# ─────────────────────────────────────────────
+# 发布
+# ─────────────────────────────────────────────
+publish:
+  approval: manual                  # manual | auto ← 默认必须人工批准
+  dry_run_first: true
+  retry: { max_attempts: 3, backoff: [30, 120, 480], max_elapsed_min: 15 }
+  breakers:
+    account_consecutive_failures: 2   # 连续失败几条后暂停该账号
+    account_cooldown_hours: 12
+    global_consecutive_failures: 5    # 全局熔断阈值
+
+# ─────────────────────────────────────────────
+# 网络礼节（必须遵守）
+# ─────────────────────────────────────────────
+netgate:
+  global_qps: 0.2
+  budget_per_day: 300
+  jitter: 0.25
+  quiet_hours: ["00:00-08:00"]
+  min_interval:
+    hot_board: 6h
+    search: 30m
+    own_works: 1h
+    video_stats: 2h
+    competitor: 12h
+    publish: 2h
+
+# ─────────────────────────────────────────────
+# 平台差异
+# ─────────────────────────────────────────────
+platforms:
+  douyin:      { ratio: "9:16", max_s: 180, title_max: 30, topics_max: 5, ai_label: required }
+  shipinhao:   { ratio: "9:16", max_s: 60,  title_max: 16, ai_label: required }
+  xiaohongshu: { ratio: "3:4",  max_s: 300, title_max: 20, cover_text: true }
+  bilibili:    { ratio: "16:9", max_s: 600, title_max: 80 }
+
+# ─────────────────────────────────────────────
+# 看板
+# ─────────────────────────────────────────────
+web:
+  bind: 127.0.0.1
+  port: 0                           # 0 = 自动选端口
+  token: auto                       # 写保护 token，防本地 CSRF
+
+# ─────────────────────────────────────────────
+# 存储（成片与中间文件）
+# ─────────────────────────────────────────────
+storage:
+  auto_prune: true          # 每次渲染后自动清理旧成片
+  keep_unpublished: 10      # 没发出去的保留最近 N 条（积压上限）
+  keep_published: 3         # 已发布的平台已有副本，本地只留最近 N 条
+  frames_keep_last: 5       # 中间帧体积大，只保留最近 N 条的
+
+# ─────────────────────────────────────────────
+# 运行时
+# ─────────────────────────────────────────────
+runtime:
+  data_home: ~/.dyops               # 可用 DYOPS_HOME 覆盖
+  headless: false                   # 必须 false，无头必吃滑块
+  chrome_channel: chrome
+  log_level: info

@@ -1,0 +1,13 @@
+{
+  "id": "editorial",
+  "name": "纸感编辑",
+  "version": 1,
+  "mode": "anim",
+  "description": "暖白纸感 + 描边大序号 + 橙红强调。适合观点、书摘、人文类内容，和深色大字形成风格差异。",
+  "size": [1080, 1920],
+  "fps": 15,
+  "perScene": 3,
+  "tags": ["浅色", "纸感", "人文", "观点"],
+  "safeArea": { "top": 280, "bottom": 400, "left": 96, "right": 140 },
+  "variables": { "SCENES": { "type": "array", "required": true } }
+}

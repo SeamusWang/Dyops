@@ -1,0 +1,35 @@
+{
+  "name": "dyops",
+  "version": "0.1.0",
+  "description": "短视频自动创作 / 发布 / 复盘。本地优先。",
+  "license": "MIT",
+  "type": "commonjs",
+  "bin": {
+    "dyops": "bin/dyops.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "doctor": "node bin/dyops.js doctor",
+    "status": "node bin/dyops.js status",
+    "gate": "node bin/dyops.js gate",
+    "check:layout": "node tools/check-layout.js",
+    "check:lines": "node tools/check-lines.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "templates/",
+    "tools/",
+    "dashboard/",
+    "docs/",
+    "README.md",
+    "AGENTS.md",
+    "SKILL.md",
+    "config.example.yaml"
+  ],
+  "dependencies": {
+    "playwright-core": "^1.65.2"
+  }
+}

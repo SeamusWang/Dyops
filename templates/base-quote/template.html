@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:1080px;height:1920px;overflow:hidden;background:#0f1115}
+  body{font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;color:#e6e9ef}
+  .wrap{position:relative;width:1080px;height:1920px;padding:120px 96px;display:flex;flex-direction:column}
+  .glow{position:absolute;width:900px;height:900px;border-radius:50%;
+        background:radial-gradient(circle,rgba(79,140,255,.20),transparent 62%);
+        top:-260px;right:-300px;filter:blur(10px)}
+  .glow2{position:absolute;width:700px;height:700px;border-radius:50%;
+        background:radial-gradient(circle,rgba(163,113,247,.16),transparent 62%);
+        bottom:-220px;left:-260px}
+  .top{display:flex;align-items:center;gap:16px;font-size:30px;color:#8b93a3;letter-spacing:1px}
+  .dot{width:14px;height:14px;border-radius:50%;background:#4f8cff;box-shadow:0 0 0 8px rgba(79,140,255,.14)}
+  .mid{flex:1;display:flex;flex-direction:column;justify-content:center;position:relative;z-index:2}
+  .kicker{font-size:36px;color:#4f8cff;letter-spacing:6px;margin-bottom:34px}
+  h1{font-size:104px;line-height:1.22;font-weight:800;letter-spacing:-2px}
+  h1 em{font-style:normal;color:#4f8cff}
+  .sub{margin-top:44px;font-size:40px;line-height:1.6;color:#aab2c2;max-width:840px}
+  .bottom{position:relative;z-index:2}
+  .tags{display:flex;gap:18px;margin-bottom:36px;flex-wrap:wrap}
+  .tag{font-size:28px;color:#8b93a3;border:1px solid #2a3140;border-radius:40px;padding:10px 26px}
+  .prog{height:8px;background:#1c2028;border-radius:8px;overflow:hidden;margin-bottom:26px}
+  .prog i{display:block;height:100%;background:linear-gradient(90deg,#4f8cff,#8fb8ff);width:{{PROGRESS}}%}
+  .foot{display:flex;justify-content:space-between;align-items:center;font-size:26px;color:#5b6272}
+  .ai{font-size:24px;color:#6b7382;border:1px dashed #333b4a;border-radius:8px;padding:6px 16px}
+  .accent{position:absolute;left:0;top:0;width:14px;height:100%;background:linear-gradient(#4f8cff,rgba(79,140,255,0))}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="glow"></div><div class="glow2"></div><div class="accent"></div>
+
+  <div class="top"><span class="dot"></span><span>{{EYEBROW}}</span></div>
+
+  <div class="mid">
+    <div class="kicker">{{KICKER}}</div>
+    <h1>{{TITLE}}</h1>
+    <div class="sub">{{SUB}}</div>
+  </div>
+
+  <div class="bottom">
+    <div class="tags">{{TAGS}}</div>
+    <div class="prog"><i></i></div>
+    <div class="foot">
+      <span>{{FOOTER_LEFT}}</span>
+      <span class="ai">AI 生成内容</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>
