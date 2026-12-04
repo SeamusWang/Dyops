@@ -84,28 +84,35 @@ Division of labour: **preflight covers "any traps before installing", doctor cov
 You want `Node.js (内置)` and `ffmpeg (内置)` both ✓.
 If ffmpeg is missing, `runtime\ffmpeg\bin\ffmpeg.exe` was deleted or quarantined — tell the user to re-extract.
 
-### Step 1.5 · Figure out which agent app you are inside
+### Step 1.5 · Install into the agent you are running in
 
-`install` registers the MCP server **into the agent you are currently running in** — installing into
-some other app you aren't using is the single most common failure of this step.
-
-It auto-detects via environment variables:
-
-| Signal | Host |
-|---|---|
-| `DSH_HOME` / `DSH_SESSION_ID` | DeepSeek Harness (`~/.dsh/profiles/<p>/cordis.patch.yml`) |
-| `CLAUDECODE` / `CLAUDE_CODE_ENTRYPOINT` | Claude Code (`~/.claude.json`) |
-| `CURSOR_TRACE_ID` | Cursor |
-| none of the above | falls back to every detected host |
+**One command. Do not hand-edit MCP configs.**
 
 ```bat
-start.cmd install                 :: current host only (recommended)
-start.cmd install --all           :: every detected host
-start.cmd install --host dsh      :: force one
+start.cmd bootstrap
 ```
 
-The skill file goes to that host's skill dir, e.g. `~/.dsh/skills/dyops/SKILL.md` for DSH.
-**A restart is required** before the new MCP tools and the skill appear.
+It walks the process tree to find the app you're running inside, derives that app's MCP config and
+format, writes the entry, copies `SKILL.md` into its skill directory, then **verifies by starting the
+MCP server and doing a `tools/list` handshake**. Only a `验证 通过` line means it worked.
+
+| Result | Meaning |
+|---|---|
+| `验证 通过 · MCP 握手成功，26 个工具` | installed and functional |
+| `验证 失败` | report the error to the user; do **not** claim success |
+
+If it says the host is unrecognised, fall back to:
+
+```bat
+start.cmd install --probe     :: list files that already look like MCP configs
+start.cmd install --guide     :: printable recipe with this machine's real paths
+start.cmd install --target <file> --format json --skill-dir <dir>
+```
+
+The built-in host list (DSH / Claude Code / Cursor / Trae / Windsurf / VS Code) is a shortcut, not a
+gate — any MCP-speaking agent can be installed into with the three commands above.
+
+After installing: restart the app for the tools to appear, then begin the loop with `dyops_gate`.
 
 ### Step 2 · Config (you)
 

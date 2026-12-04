@@ -20,6 +20,7 @@ dyops —— 短视频自动创作 / 发布 / 复盘
   dyops config show            打印合并默认值后的完整配置
   dyops config get <路径>      读一个配置项
   dyops config set <路径> <值> 改一个配置项（校验失败会回滚）
+  dyops bootstrap              一条命令把自己装进当前 agent（探测→写配置→写技能→握手验证）
   dyops install                注册到当前 agent（自动识别宿主）
   dyops install --all          注册到本机所有已知宿主
   dyops install --guide        打印通用安装说明书（宿主不在列表里时用）
@@ -64,6 +65,7 @@ dyops —— 短视频自动创作 / 发布 / 复盘
 const COMMANDS = {
   doctor: () => require('../src/commands/doctor'),
   preflight: () => require('../src/commands/preflight'),
+  bootstrap: () => require('../src/commands/bootstrap'),
   install: () => require('../src/commands/install'),
   config: () => require('../src/commands/config-cmd'),
   status: () => require('../src/commands/status'),

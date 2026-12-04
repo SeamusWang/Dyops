@@ -7,35 +7,55 @@ description: Create, publish, and analyze short videos on Douyin, Kuaishou, Bili
 
 Automated short-video creation, publishing, and analytics.
 
-## First use — this needs deploying
+## First use — one command installs everything
 
-Behind this skill is a **local project**, not a set of remote tools. On first use you must deploy it:
+Behind this skill is a **local project**, not a set of remote tools. To install it **into the agent you
+are running in right now**, run exactly one command:
 
-1. Read `README.md`, follow the **"For AI agents"** section and `SETUP-GUIDE.md` step by step
-2. Read `AGENTS.md` for your permission boundaries, guardrails, and creation workflow
-3. Once deployed you'll have `dyops_*` MCP tools (25 of them)
+```bash
+start.cmd bootstrap
+```
+
+(or, if `start.cmd` is missing: `node bin/dyops.js bootstrap`)
+
+It does not need you to know anything about MCP paths or skill directories:
+
+1. Walks the process tree to find **the app you are running inside** (its real `.exe`)
+2. Derives that app's config file + format (JSON `mcpServers`, or cordis YAML for DSH)
+3. Writes the MCP entry **and** copies `SKILL.md` into that app's skill/rules dir
+4. **Verifies by actually starting the MCP server and doing a `tools/list` handshake** — it only
+   reports success if tools come back
+
+Output looks like:
+
+```
+宿主     DeepSeek Harness
+依据     D:\App\DeepseekHarness\DeepSeek Harness.exe
+配置     已写入  ~/.dsh/profiles/desktop/cordis.patch.yml
+技能     已放 1 处  ~/.dsh/skills/dyops/SKILL.md
+验证     通过 · MCP 握手成功，26 个工具
+```
+
+If verification fails, **do not claim it worked** — report the failure line to the user.
+
+Then read `AGENTS.md` for your permission boundaries and creation workflow, and start looping with
+`dyops_gate`.
 
 **Deployment needs exactly three human actions**: entering the API key, scanning a QR code, restarting the host app.
 
-## Installing this skill on a host dyops doesn't know about
+## If the host is not recognised
 
-The `install` command has a fixed list of known hosts, but **the list is a convenience, not a gate**.
-If you're running inside some other agent, install it yourself:
+`bootstrap` falls back to writing under `%APPDATA%\<app name>\User\mcp.json` plus the project's
+`.agent-skills/`, and marks the host as "unrecognised". In that case:
 
 ```bash
-start.cmd install --guide      # prints a copy-paste recipe: the MCP entry + where SKILL.md goes
-start.cmd install --probe      # scans this machine for files that already look like MCP configs
-start.cmd install --target <config-file> --format json|dsh --skill-dir <dir>
+start.cmd install --probe     # list files on this machine that already look like MCP configs
+start.cmd install --guide     # print a copy-paste recipe with this machine's real paths
+start.cmd install --target <that file> --format json --skill-dir <dir>
 ```
 
-What you need in the end is just two things:
-
-1. An MCP server entry named `dyops` that runs `<node> <bundle>/bin/dyops.js mcp` with `DYOPS_HOME` set
-2. A copy of this `SKILL.md` somewhere you can read it (a skills directory, or the workspace root —
-   most agents read `AGENTS.md` / `SKILL.md` from the project)
-
-If your host has no MCP support at all, everything still works through the CLI:
-`start.cmd <command>` returns the same JSON the tools would.
+There is no such thing as an "unsupported host" — if it speaks MCP, these three commands can install
+into it. If it doesn't speak MCP at all, every tool still has a CLI equivalent that returns the same JSON.
 
 ## Creation order (don't skip)
 
