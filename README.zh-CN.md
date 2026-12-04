@@ -235,7 +235,10 @@ node bin/dyops.js render --demo   # 出一条 12 秒样例，先看画面
 | `dyops doctor` | 6 项环境自检，缺什么给修复命令 |
 | `dyops config init/check/show/get/set` | 配置全生命周期，30 条校验规则 |
 | `dyops install [--uninstall]` | 扫描 5 个宿主、备份、幂等写入、记录能力 |
-| `dyops start / pause / stop` | 状态机（默认 stopped） |
+| `dyops start / pause / stop` | 状态机。**暂停 = 全停**（创作/渲染/发布都停），不是只停发布 |
+| `dyops start` | 设为运行中 + 启动看板 + 自动开浏览器 |
+| `dyops serve [--port N] [--no-open]` | 本地看板：打印 `http://127.0.0.1:<端口>` 并自动打开浏览器 |
+| `dyops serve --stop` | 停掉看板 |
 | `dyops gate [--timeout=120]` | 阻塞等待，返回 GO/PAUSE/TIMEOUT/STOP/BACKEND_DOWN |
 | `dyops trends ls/fetch/import/context` | 热点池：采集、查看、手动导入、决策上下文 |
 | `dyops music chart/ls/import/suggest` | 热歌榜参考、本地曲库、选曲建议 |

@@ -141,6 +141,10 @@ If the caption doesn't get filled → selectors changed; edit `descSelectors` in
 ```bash
 start.cmd preflight          # pre-install environment scan
 start.cmd doctor             # post-install self-check
+start.cmd start              # state=running + launch dashboard + open browser
+start.cmd pause              # stop EVERYTHING: creation, rendering, publishing
+start.cmd stop               # same, plus no auto-resume next launch
+start.cmd serve              # local dashboard only (prints address + port, opens browser)
 start.cmd config init|check|show|set
 start.cmd install            # register MCP server + copy SKILL.md into host dirs
 start.cmd brief              # one-call context recovery (~1500 tokens)

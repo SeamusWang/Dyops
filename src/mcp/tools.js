@@ -30,8 +30,19 @@ function env(data, { ok = true, st = null } = {}) {
   return { ok, data: { ...data, state: s.state }, flow: f };
 }
 
-function loadCfg() {
-  if (!cfgmod.exists()) {
+/**
+ * 副作用被状态挡住时的统一返回。
+ * paused / stopped 时 agent 必须立刻停手，不要重试。
+ */
+function blocked(gate) {
+  return {
+    ok: false,
+    data: { code: gate.code, state: gate.state, error: gate.message },
+    flow: { paused: true, stop: true, backend: 'up', next: 'stop' },
+  };
+}
+
+function loadCfg() {  if (!cfgmod.exists()) {
     const e = new Error('还没有 config.yaml。先跑 dyops config init 并把 models.llm 填好。');
     e.code = 'NO_CONFIG';
     throw e;
@@ -187,6 +198,9 @@ const TOOLS = [
       additionalProperties: false,
     },
     async run(args) {
+      const gate = state.guard();
+      if (gate.blocked) return blocked(gate);
+
       const cfg = loadCfg();
       const used = store.usageToday();
       const dryRun = args.dry_run !== false;
@@ -456,6 +470,9 @@ const TOOLS = [
       additionalProperties: false,
     },
     async run(args) {
+      const gate = state.guard();
+      if (gate.blocked) return blocked(gate);
+
       const cfg = loadCfg();
       const used = store.usageToday();
       if (used.render >= cfg.quota.render_per_day) {

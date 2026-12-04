@@ -45,7 +45,9 @@ dyops —— 短视频自动创作 / 发布 / 复盘
   dyops publish --platform <id> --file <mp4> [--dry-run]
                                发布（默认 dryRun，只预览不提交）
   dyops render --demo          演示渲染：动态文字 + 音乐，出 12 秒样例
-  dyops dashboard              本地看板（M4）
+  dyops serve                  启动本地看板（打印地址+端口，自动开浏览器）
+  dyops serve --stop           停止看板
+  dyops dashboard              同 serve
   dyops mcp                    MCP server（stdio）
 
 所有命令都支持 --json 输出结构化结果。
@@ -68,11 +70,53 @@ const COMMANDS = {
   jianying: () => require('../src/commands/jianying'),
 };
 
-function simpleState(next, label) {
+function simpleState(next, label, { withServer = false } = {}) {
   const st = state.write({ state: next, reason: label }, 'cli', label);
   log.ok(`状态：${state.LABEL[next]} (v${st.version})`);
-  if (next === 'running') log.warn('发布仍需人工批准（publish.approval=manual）');
+  if (next === 'paused') {
+    log.warn('暂停 = 全部停止：创作、渲染、发布都不会执行');
+  }
+  if (next === 'stopped') {
+    log.warn('已停止：与暂停等效，另外下次启动不会自动恢复');
+  }
+  if (next === 'running') {
+    log.warn('发布仍需人工批准（publish.approval=manual）');
+    if (withServer) startServer({ open: true });
+  }
   return 0;
+}
+
+/** 后台起看板（不阻塞当前命令） */
+function startServer({ open = true, port = null } = {}) {
+  const server = require('../src/server');
+  const running = server.runningInfo();
+  if (running) {
+    log.ok(`看板已在运行  ${running.url}`);
+    if (open) server.openBrowser(running.url);
+    return running;
+  }
+  // 独立进程跑，父进程退出后还能用
+  const { spawn } = require('child_process');
+  const args = [require('path').join(__dirname, 'dyops.js'), 'serve'];
+  if (open) args.push('--no-open');
+  if (port) args.push('--port', String(port));
+  const child = spawn(process.execPath, args, { detached: true, stdio: 'ignore', env: process.env });
+  child.unref();
+  // 等它把地址写出来
+  const deadline = Date.now() + 5000;
+  const t = setInterval(() => {
+    const info = server.runningInfo();
+    if (info) {
+      clearInterval(t);
+      log.ok(`看板已启动  ${info.url}`);
+      log.dim(`  端口 ${info.port} · 只绑 127.0.0.1`);
+      if (open) server.openBrowser(info.url);
+    } else if (Date.now() > deadline) {
+      clearInterval(t);
+      log.warn('看板启动超时，手动跑：start.cmd serve');
+    }
+  }, 150);
+  return null;
 }
 
 async function main() {
@@ -89,19 +133,17 @@ async function main() {
     return 0;
   }
 
-  if (cmd === 'start') return simpleState('running', 'cli start');
+  if (cmd === 'start') return simpleState('running', 'cli start', { withServer: true });
   if (cmd === 'pause') return simpleState('paused', 'cli pause');
   if (cmd === 'stop') return simpleState('stopped', 'cli stop');
+  if (cmd === 'serve') return require('../src/commands/serve').main(rest);
   if (cmd === 'uninstall') return require('../src/commands/install').main(['--uninstall']);
 
   if (cmd === 'mcp') {
     require('../src/mcp/server').start();
     return null; // 保持进程常驻，由 server 控制退出
   }
-  if (cmd === 'dashboard') {
-    log.err('看板还没实现（M4）。设计稿在 docs/DASHBOARD.md，原型在 dashboard/preview.html');
-    return 1;
-  }
+  if (cmd === 'dashboard') return startServer({ open: !rest.includes('--no-open') });
   if (cmd === 'brief') {
     const { TOOLS } = require('../src/mcp/tools');
     const t = TOOLS.find((x) => x.name === 'dyops_brief');

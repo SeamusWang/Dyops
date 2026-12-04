@@ -55,6 +55,13 @@ async function main(args) {
     return 1;
   }
 
+  // 暂停时一律不渲染；停止状态允许人工试渲染（装环境要用）
+  const gate = require('../state').guard({ allowStopped: true });
+  if (gate.blocked) {
+    log.err(gate.message);
+    return 1;
+  }
+
   const staticMode = args.includes('--static');
   const fps = Number(argVal(args, 'fps', 30));
   const wantVoice = args.includes('--voice');

@@ -43,8 +43,7 @@ approval gate. Publishing directly bypasses the gate.
 
 ## 3. Guardrails (hard constraints, not suggestions)
 
-**Creation is off by default.** `create.enabled: false` is the post-deploy state; the backend
-won't act even on schedule. Enabling it requires one explicit authorization from the user and
+**Creation is off by default.** `create.enabled: false` is the post-deploy state; the backendwon't act even on schedule. Enabling it requires one explicit authorization from the user and
 **is not part of deployment**:
 
 - User says "start creating" → call `config_set create.enabled=true` and restate the consequences
@@ -72,6 +71,25 @@ Exceeding them returns:
 different tool, don't negotiate with the user.
 
 Only the user may change quotas. If they explicitly ask, use `config_set` and have them confirm.
+
+### What "paused" actually means
+
+**Paused stops everything.** Not just publishing — creation, rendering, trend collection, publishing,
+all of it. When the user pauses, the system must look dead to them: nothing happens behind their back.
+
+| State | You (agent) | Human via CLI |
+|---|---|---|
+| `paused` | **Every side effect is refused** with `code: PAUSED` | Also refused — pause binds everyone |
+| `stopped` | Refused with `code: NOT_RUNNING` | Allowed (setup, `render --demo`, manual publish) |
+| `running` / `degraded` | Allowed, subject to quota + approval | Allowed |
+
+When you get `PAUSED` or `NOT_RUNNING`, `flow.next` is `stop`: **end the turn.** Do not retry, do not
+switch to another tool to get the same thing done, do not nag the user. They paused it on purpose.
+Only resume when they say so.
+
+Read-only tools (`dyops_brief`, `dyops_status`, `dyops_media list`, `dyops_craft`, `dyops_templates`,
+`dyops_voices`, `dyops_capabilities`, `dyops_preflight`) keep working while paused — you can still
+answer questions about the system.
 
 ---
 

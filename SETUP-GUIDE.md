@@ -8,8 +8,9 @@
 
 > ## ⛔ Security red lines (violating these causes real damage)
 >
-> 1. **Never ask a user to paste an API key into the chat.** Give them this command instead:
->    `start.cmd secrets set dashscope`
+> 1. **Default to letting the user type the key themselves**: `start.cmd secrets set dashscope`.
+>    If they'd rather hand it to you, **ask first, warn that the chat history keeps it**, and write it
+>    with `--stdin` (never as a command-line argument). See step 5.
 > 2. **Never read, copy, or package `~/.dyops/accounts/`** — it's a full browser profile
 >    (cookies + session). Sending it to anyone hands over the account.
 > 3. **Never suggest putting `~/.dyops` in a cloud-synced folder.**
@@ -136,9 +137,22 @@ JianYing stores drafts on the C: drive by default, which fills up. **Mention it,
 
 Don't block on this. Whether they change it or not, continue.
 
-### Step 5 · API key (user action, you supply the command)
+### Step 5 · API key — **ask which way they prefer**
 
-**Never let the user paste a key into the chat.** Give them this:
+There are two legitimate paths. **Ask, don't assume.** Default to suggesting path A, but let them choose.
+
+**Ask once:**
+
+> For the qwen voice (cloud TTS), I need a DashScope API key. Two ways to set it:
+>
+> **A. You type it yourself (recommended)** — I give you one command, you paste it, it never
+> appears in our chat.
+> **B. You paste it here and I'll store it for you** — faster, but the key will sit in this
+> conversation's history, so you should rotate it afterwards.
+>
+> Which would you rather do?
+
+#### Path A — the user sets it themselves (preferred)
 
 ```bat
 cd <bundle dir>
@@ -148,13 +162,40 @@ start.cmd secrets set dashscope
 > Paste the key and press Enter (input stays hidden). It's encrypted for your Windows user;
 > commands and logs only ever show a masked version.
 
-Then verify:
+#### Path B — the user hands you the key
+
+If they choose this, do the following and **say the caveat out loud first**:
+
+> Fine — paste it and I'll write it straight into the encrypted store. One thing to know:
+> it will stay in this chat's history, so treat it as exposed and regenerate it in the DashScope
+> console when we're done. I'll never echo it back.
+
+Then write it **without letting it appear in a command line, a file, or your own output**:
+
+```powershell
+# The key is read from stdin — it never becomes a process argument
+$key | start.cmd secrets set dashscope --stdin
+```
+
+Rules for you in path B:
+
+- ❌ Don't repeat the key back, not even partially
+- ❌ Don't put it in `config.yaml`, a script, or a temp file
+- ❌ Don't use `secrets set dashscope <key>` — command-line arguments show up in process listings
+- ✅ Use `--stdin`, and afterwards print only the mask that the command returns
+
+#### Verify either way
 
 ```bat
 start.cmd tts providers
 ```
 
-Seeing `dashscope` means it's set.
+Seeing `dashscope` means it's set. Then a quick audible check:
+
+```bat
+start.cmd tts test
+```
+
 
 > Without a key it still works: it falls back to `edge` (free neural voices, less emotional range).
 > If neither is available, skip voice-over entirely — **never degrade to robotic SAPI**.
@@ -188,7 +229,29 @@ start.cmd publish --platform kuaishou --file "<mp4 from step 7>" --desc "..." --
 Default is dry run: **it uploads, fills the form, screenshots, and stops before submit.**
 Show the screenshot. When they approve, re-run with `--no-dry-run`.
 
-### Step 9 · Handover (state the limits plainly)
+### Step 9 · Dashboard (local web UI)
+
+```bat
+start.cmd start          :: sets state=running AND launches the dashboard, opening your browser
+start.cmd serve          :: launch the dashboard only (no state change)
+start.cmd serve --port 7788   :: pin the port
+start.cmd serve --stop   :: stop it
+```
+
+On launch it prints the real address and port — **always tell the user both**, e.g.:
+
+```
+✓ 看板已启动  http://127.0.0.1:7788
+  端口 7788 · 只绑本机 127.0.0.1 · 关闭窗口即停止
+```
+
+Then it opens the default browser automatically. If the browser doesn't appear (headless machine,
+locked session), give the user the URL and port to paste manually — don't retry blindly.
+
+The dashboard shows: current state, today's quota (create/render/publish/budget), unpublished
+backlog, total local footprint, recent renders — plus three buttons: **Start / Pause everything / Stop**.
+
+### Step 10 · Handover (state the limits plainly)
 
 Run this first:
 
@@ -204,10 +267,12 @@ Then tell the user (verbatim is fine):
 >
 > - **MCP tools**: written into <host name>'s config, but **that app must be restarted** before the
 >   tools appear. Until then I can work through the CLI.
+> - **Dashboard**: `start.cmd serve` prints the address and port and opens your browser.
 > - **Skill manifest**: copied to `<path>` (some hosts ignore it — fine, the tool descriptions carry
 >   the same guidance).
 > - **Subagents**: can't be installed — they're a capability of your agent app (Claude Code's Task,
 >   DSH's subagent). If yours doesn't have them, I'll do the roles one at a time; same result, slower.
+> - **Pause means everything stops**: no creation, no rendering, no publishing. Not just publishing.
 > - **Scheduling**: no resident daemon. Timers run inside the conversation — **close the conversation
 >   and they stop.** Truly unattended operation isn't implemented yet.
 > - **Context compaction**: doesn't lose data. One `dyops_brief` call restores the full picture.

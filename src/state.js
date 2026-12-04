@@ -50,4 +50,34 @@ const LABEL = {
   degraded: '降级运行',
 };
 
-module.exports = { FILE, DEFAULT, read, write, ensure, LABEL };
+/**
+ * 副作用操作的准入检查。
+ *
+ * 语义（有意区分）：
+ *   paused  —— 用户主动暂停 = **一切副作用都停**（创作、渲染、发布、采集）
+ *   stopped —— 从未启动 / 已停止：agent 不该动手，但人可以在命令行手动干活（装环境、试渲染）
+ *
+ * @param {{allowStopped?: boolean}} opts allowStopped=true 供 CLI 的人工操作使用
+ */
+function guard({ allowStopped = false } = {}) {
+  const s = read();
+  if (s.state === 'paused') {
+    return {
+      blocked: true,
+      code: 'PAUSED',
+      state: s.state,
+      message: '已暂停：创作、渲染、发布全部停止，不会执行。恢复用 start.cmd start（或看板点「开始运行」）。',
+    };
+  }
+  if (s.state === 'stopped' && !allowStopped) {
+    return {
+      blocked: true,
+      code: 'NOT_RUNNING',
+      state: s.state,
+      message: '当前是停止状态（从未启动或已停止）。先 start.cmd start 再让 agent 动手。',
+    };
+  }
+  return { blocked: false, state: s.state };
+}
+
+module.exports = { FILE, DEFAULT, read, write, ensure, LABEL, guard };

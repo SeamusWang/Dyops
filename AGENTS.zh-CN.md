@@ -64,6 +64,23 @@ concurrent_subagents: 3
 
 配额只能由用户改，你不能改。用户明确要求改时，走 `config_set` 并让用户确认。
 
+### 暂停到底停什么
+
+**暂停 = 全停。** 不是只停发布——创作、渲染、采集热点、发布，全部停止。
+用户按了暂停，系统在他眼里就该是"死的"：不能背着他偷偷干活。
+
+| 状态 | 你（agent） | 用户走 CLI |
+|---|---|---|
+| `paused` | **所有副作用被拒**，返回 `code: PAUSED` | 同样被拒——暂停对所有人生效 |
+| `stopped` | 被拒，返回 `code: NOT_RUNNING` | 允许（装环境、`render --demo`、手动发布） |
+| `running` / `degraded` | 允许，但受配额与审批约束 | 允许 |
+
+拿到 `PAUSED` 或 `NOT_RUNNING` 时 `flow.next` 是 `stop`：**结束本轮**。不要重试，不要换别的工具
+绕过去做同一件事，不要反复劝用户。他是故意暂停的。等他说继续再动。
+
+只读工具（`dyops_brief`、`dyops_status`、`dyops_media list`、`dyops_craft`、`dyops_templates`、
+`dyops_voices`、`dyops_capabilities`、`dyops_preflight`）在暂停时照常可用——你仍然能回答关于系统的问题。
+
 ---
 
 ## 4. 等待与阻塞：用 `dyops_gate`

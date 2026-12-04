@@ -72,6 +72,28 @@ function cmdSecrets(args) {
       return 1;
     }
     const inline = args[2];
+
+    // --stdin：从标准输入读，既不进 shell 历史也不进进程参数表
+    // agent 代用户写入时用这个，比命令行参数安全
+    if (args.includes('--stdin')) {
+      return new Promise((resolve) => {
+        let buf = '';
+        process.stdin.setEncoding('utf8');
+        process.stdin.on('data', (c) => (buf += c));
+        process.stdin.on('end', () => {
+          const v = buf.trim();
+          if (!v) {
+            log.err('标准输入是空的，未保存');
+            resolve(1);
+            return;
+          }
+          const r = secrets.set(name, v);
+          log.ok(`已保存 ${r.name}（${r.mode}，${r.mask}）`);
+          resolve(0);
+        });
+      });
+    }
+
     const value = inline || process.env.DYOPS_KEY_INPUT;
     if (value) {
       const r = secrets.set(name, value);
@@ -80,7 +102,7 @@ function cmdSecrets(args) {
       return 0;
     }
     if (!process.stdin.isTTY) {
-      log.err('非交互环境：用 DYOPS_KEY_INPUT 环境变量传入，或用 `dyops secrets set <name> <value>`');
+      log.err('非交互环境：用 --stdin 管道传入，或 DYOPS_KEY_INPUT 环境变量');
       return 1;
     }
     log.info('请粘贴密钥后回车（输入不会显示）');
