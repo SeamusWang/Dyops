@@ -1,46 +1,48 @@
 ---
 name: dyops
-description: Create, publish, and analyze short videos on Douyin, Kuaishou, Bilibili, Weibo and Xiaohongshu. Includes a 41-entry editing-technique library with script scoring. Operates a local project; deploy it first by following README.md.
+description: Create, publish, and analyze short videos on Douyin, Kuaishou, Bilibili, Weibo and Xiaohongshu. Includes a 47-entry editing and copywriting knowledge base with storyboard scoring. This is a local project, not a hosted service — deploy it first by following SETUP-GUIDE.md.
 ---
 
 # dyops
 
-短视频自动创作 · 发布 · 复盘。
+Automated short-video creation, publishing, and analytics.
 
-## 首次使用
+## First use — this needs deploying
 
-这个 skill 背后是一个**本地项目**，不是一组远程工具。首次使用必须先部署：
+Behind this skill is a **local project**, not a set of remote tools. On first use you must deploy it:
 
-1. 读项目根目录的 `README.md`，按 **"如果你是一个 AI Agent"** 一节依次执行 Step 0~7
-2. 读 `AGENTS.md` 了解你的权限边界、护栏和创作流程
-3. 部署完成后，你会有一组 `dyops_*` MCP 工具（18 个）
+1. Read `README.md`, follow the **"For AI agents"** section and `SETUP-GUIDE.md` step by step
+2. Read `AGENTS.md` for your permission boundaries, guardrails, and creation workflow
+3. Once deployed you'll have `dyops_*` MCP tools (25 of them)
 
-**部署只需要人类做三件事**：给 API key、扫码登录、重启宿主软件。
+**Deployment needs exactly three human actions**: entering the API key, scanning a QR code, restarting the host app.
 
-## 创作时按这个顺序（不要跳）
+## Creation order (don't skip)
 
 ```
-dyops_craft(search)  → 取 2~3 条技法
-写 scenes（每屏一个信息点，写 vo 台词）
-dyops_craft(review)  → score < 65 就改，别渲染
-dyops_render(voice:true) → 台词长度决定每屏时长
-dyops_publish(dry_run) → 看截图 → 再真发
+dyops_craft(search)   → pull 2–3 techniques
+write scenes          → one idea per screen, include `vo` spoken lines
+dyops_craft(review)   → score < 65 means fix it, don't render
+dyops_render(voice:true) → line length determines each screen's duration
+dyops_publish(dry_run)   → inspect screenshot → then publish for real
 ```
 
-**技法库有 41 条**：钩子 5、结构 6、节奏 6、字幕 5、视觉 6、声音 5、结尾 4、平台 4。
-不要凭感觉写，遇到不确定的情境就 `dyops_craft({action:"search", query:"..."})`。
+**The knowledge base has 47 entries**: hooks 5, structure 6, pacing 6, subtitles 5, visuals 6,
+audio 5, endings 4, platform 4, copywriting 6.
+Don't write from feel — when unsure, call `dyops_craft({action:"search", query:"..."})`.
 
-## 部署之后
+## After deployment
 
-- 开场先调 `dyops_brief` 拿当前局面（≤1500 token）
-- 等待用 `dyops_gate`，**不要轮询**
-- 所有工具返回 `flow.next`，照它执行：`continue` / `gate` / `stop` / `heal`
-- 收到 `STOP` 就结束，不要总结
+- Start every session with `dyops_brief` (~1500 tokens) to restore context
+- Wait with `dyops_gate` — **never poll**
+- Every tool returns `flow.next`; follow it: `continue` / `gate` / `stop` / `heal`
+- On `STOP`, end the turn. Don't summarise.
 
-## 关键约束
+## Hard constraints
 
-- 创作/发布/渲染次数有硬配额，超了工具会拒，不要绕
-- 默认人工审批才发布
-- 不绕过验证码，不自动回复评论
-- 音乐只能参考热歌榜，**不要下载受版权保护的音频**
-- 记忆在磁盘（`learnings.jsonl` / `orders/`），不在你的上下文里
+- Creation / publishing / rendering have hard quotas; over-quota calls are rejected — don't route around them
+- Publishing requires human approval by default
+- Never bypass CAPTCHAs; never auto-reply to comments
+- Music: reference trending charts only — **never download copyrighted audio**
+- Memory lives on disk (`learnings.jsonl` / `orders/`), not in your context
+- Credentials: the user enters keys via `secrets set`. Never ask for a key in the chat.

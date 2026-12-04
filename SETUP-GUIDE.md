@@ -1,233 +1,241 @@
-# 部署引导（给 agent 看的操作手册）
+# Deployment guide (for agents)
 
-> 目标：把这套东西在**新机器**上跑到能用。**能自己做的不要麻烦用户**，
-> 只有「必须人点鼠标」的环节才停下来，并且要说清楚点哪里。
+> **Note on language:** the CLI currently prints its output in Chinese. Quoted strings below
+> (e.g. `环境干净`, `内置`) are verbatim program output — don't translate them when matching.
 
-> ## ⛔ 安全红线（违反会造成真实损失）
+> Goal: get this running on a new machine. **Do everything you can yourself** —
+> only stop for steps that require a human to click, and say exactly where to click.
+
+> ## ⛔ Security red lines (violating these causes real damage)
 >
-> 1. **绝对不要让用户把 API key 贴进对话。** 只给他这条命令，让他自己输：
+> 1. **Never ask a user to paste an API key into the chat.** Give them this command instead:
 >    `start.cmd secrets set dashscope`
-> 2. **绝对不要读取、复制、打包 `~/.dyops/accounts/`** —— 那是完整浏览器配置（Cookie + 登录态）。
->    打包发给别人 = 把账号交出去。
-> 3. **不要建议用户把 `~/.dyops` 放进网盘同步目录。**
-> 4. 你在日志、截图、报错里看到 key 时要主动打码，不要原样复述给用户。
+> 2. **Never read, copy, or package `~/.dyops/accounts/`** — it's a full browser profile
+>    (cookies + session). Sending it to anyone hands over the account.
+> 3. **Never suggest putting `~/.dyops` in a cloud-synced folder.**
+> 4. Redact keys if you see them in logs, screenshots, or errors — don't quote them back.
 >
-> 详见包内 `SECURITY.md`。**第一次和用户对话时，如果有涉及 key 或账号的操作，先把这三条说一遍。**
+> See `SECURITY.md` in this package. **Say these three things during your first conversation
+> whenever keys or accounts come up.**
 
-> **不需要用户设置任何环境变量。**
-> Node 和 ffmpeg 走包内的 `runtime\`（`start.cmd` 自动处理），
-> 数据目录默认 `~/.dyops`（自动创建），API key 走 `secrets set` 加密保存。
-> 如果用户主动问起怎么改数据目录，才告诉他 `DYOPS_HOME` 这个可选项。
+> **No environment variables needed.**
+> Node and ffmpeg come from the bundled `runtime\` (`start.cmd` handles it), the data directory
+> defaults to `~/.dyops` (auto-created), and the API key is encrypted via `secrets set`.
+> Mention `DYOPS_HOME` only if the user asks how to relocate the data directory.
+
+[中文版](SETUP-GUIDE.zh-CN.md)
 
 ---
 
-## 一、先分清：哪些你能做，哪些必须用户做
+## 1. Who does what
 
-| 事项 | 谁做 | 说明 |
+| Task | Who | Notes |
 |---|---|---|
-| 检查 Node / ffmpeg | **你** | 用 `start.cmd doctor`，包内已带，通常直接过 |
-| 建配置、校验配置 | **你** | `start.cmd config init` / `config check` |
-| 注册 MCP 到宿主 | **你** | `start.cmd install`（装完要重启宿主） |
-| 启动剪映安装包 | **你** | 可以直接 `Start-Process installers\JianyingPro-installer.exe` |
-| **走完剪映安装向导** | **用户** | 安装界面要一路点「下一步 / 安装」，这个点不了 |
-| 改剪映草稿存储位置 | **用户（可选）** | 只能手点，见第 4 步 |
-| 设置 API key | **用户** | 让他自己敲命令，**不要让他在对话里贴 key** |
-| 扫码登录平台 | **用户** | 手机扫，你负责把二维码窗口打开 |
-| 出片、发布 | **你** | 全自动 |
+| Check Node / ffmpeg | **you** | `start.cmd preflight` — bundled, usually passes |
+| Create / validate config | **you** | `start.cmd config init` / `config check` |
+| Register MCP with the host | **you** | `start.cmd install` (host restart required afterwards) |
+| Launch the JianYing installer | **you** | `Start-Process installers\JianyingPro-installer.exe` |
+| **Complete the JianYing install wizard** | **user** | Requires clicking Next/Install — you can't |
+| Change JianYing's draft storage location | **user (optional)** | Manual only, see step 4 |
+| Set the API key | **user** | Have them type the command; **never in chat** |
+| Scan a QR code to log in | **user** | You open the window, they scan |
+| Render / publish | **you** | Fully automated |
 
 ---
 
-## 二、标准流程
+## 2. Standard flow
 
-### Step 0 · 安装前扫描（你做，30 秒）
+### Step 0 · Pre-install scan (you, 30 seconds)
 
-**先扫，再装。** 这一步会提前发现三类坑：运行时被隔离、旧数据/已有安装冲突、磁盘或权限不够。
+**Scan before installing.** This catches three classes of problem up front: quarantined runtime
+binaries, existing data or install conflicts, and disk/permission issues.
 
 ```bat
-cd <包目录>
+cd <bundle dir>
 start.cmd preflight
 ```
 
-输出分三档：
+Three possible verdicts:
 
-| 结论 | 含义 | 你该做什么 |
+| Verdict | Meaning | What to do |
 |---|---|---|
-| `环境干净` | 全绿 | 直接往下 |
-| `N 项提醒` | 有 warn 但能装 | 继续装，装完再处理 |
-| **`N 项阻塞`** | 有 blocked | **停下来**，按提示修完再装 |
+| `环境干净` (clean) | all green | continue |
+| `N 项提醒` (N warnings) | installable | continue, handle warnings later |
+| **`N 项阻塞` (N blockers)** | real blockers | **stop**, fix them first |
 
-它扫这些：
+It checks: system specs; whether the bundled runtime actually executes (catches antivirus
+quarantine before it bites during rendering); environment variables (`DYOPS_HOME`, proxies, key
+presence — presence only, values never printed); existing data in `~/.dyops`; whether host configs
+already point at a different install; free disk and write permission; optional dependencies
+(Python, pyJianYingDraft, edge-tts, JianYing); and network reachability for all five platforms plus
+cloud TTS (`--no-net` to skip).
 
-- **系统**：OS / 内存 / CPU
-- **内置运行时能不能真跑**（被杀软隔离会在这里暴露，不是等渲染时才炸）
-- **环境变量**：`DYOPS_HOME` 指向哪、有没有代理、相关 key 有没有设（只看有无，不打印值）
-- **旧数据**：`~/.dyops` 里已有多少成片、几个账号、几个密钥 —— 提醒 install 不覆盖
-- **已有安装冲突**：宿主配置里的 dyops 是不是指向别的位置（换机器常见）
-- **磁盘**：剩余空间 + 数据目录能不能写
-- **可选依赖**：Python / pyJianYingDraft / edge-tts / 剪映
-- **网络**：云端 TTS 和快手能否连通（加 `--no-net` 跳过）
+`install` runs the same scan automatically and refuses to proceed on blockers.
 
-`install` 自己也会先跑一遍（跳过网络），遇到 blocked 会直接拒绝安装。
-
-### Step 1 · 自检（你做）
+### Step 1 · Self-check (you)
 
 ```bat
 start.cmd doctor
 ```
 
-`doctor` 和 `preflight` 的分工：**preflight 管"装之前有没有坑"，doctor 管"现在能不能跑"**。
+Division of labour: **preflight covers "any traps before installing", doctor covers "can it run now".**
 
-期望看到 `Node.js（内置）` 和 `ffmpeg（内置）` 都是 ✓。
-如果 ffmpeg 报缺失，说明 `runtime\ffmpeg\bin\ffmpeg.exe` 被删了或者被杀软隔离，告诉用户重新解压。
+You want `Node.js (内置)` and `ffmpeg (内置)` both ✓.
+If ffmpeg is missing, `runtime\ffmpeg\bin\ffmpeg.exe` was deleted or quarantined — tell the user to re-extract.
 
-### Step 2 · 配置（你做）
+### Step 2 · Config (you)
 
 ```bat
 start.cmd config init
 start.cmd config check
 ```
 
-`check` 报什么就改什么。**这一步通常不用用户参与**，默认配置就是可用的。
+Fix whatever `check` complains about. **Usually nothing is needed** — the defaults work.
 
-> 不要跟用户提"环境变量""PATH""配置文件路径"这类词。他要是不问，就当不存在。
+> Don't mention "environment variables", "PATH", or "config file paths" to the user.
+> If they didn't ask, those concepts don't exist.
 
-### Step 3 · 剪映（分情况）
+### Step 3 · JianYing (branching)
 
-**先判断装没装**：
+**First determine whether it's installed:**
 
 ```bat
 start.cmd jianying doctor
 ```
 
-- 输出里 `剪映草稿目录` 有路径 → **已装，跳到第 4 步**
-- 显示「未找到」→ 继续往下
+- Prints a draft directory → **installed, skip to step 4**
+- Says "not found" → continue below
 
-**没装时，你要做的**：
+**If not installed, do this:**
 
-1. 先问一句（只问一次）：
-   > 这台机器没装剪映。剪映用来套模板、换曲、加特效，成品会好看很多。
-   > 安装包在 `installers\JianyingPro-installer.exe`，大概 5 分钟。
-   > 要我现在帮你打开安装包吗？（装完跟我说一声"继续"）
+1. Ask once:
+   > This machine doesn't have JianYing (CapCut CN) installed. It's what we use to restyle videos —
+   > swap templates, change music, add effects. The installer is at
+   > `installers\JianyingPro-installer.exe`, about 5 minutes.
+   > Want me to open it for you? (Say "continue" when it's done.)
 
-2. 用户同意 → 你直接启动：
+2. If they agree, launch it yourself:
 
 ```powershell
-Start-Process -FilePath "<包目录>\installers\JianyingPro-installer.exe"
+Start-Process -FilePath "<bundle dir>\installers\JianyingPro-installer.exe"
 ```
 
-3. 然后**停下来等他**，别自己点。告诉他：
-   > 安装界面弹出来了，一路点「立即安装」就行。安装向导需要你点几下，我这边代替不了。
-   > **装好之后回我一句「继续」。**
+3. **Then stop and wait.** Don't try to click through it:
+   > The installer window is open — click through it (usually just "Install").
+   > I can't click for you there. **Say "continue" when it's done.**
 
-4. 用户说「继续」→ 重新跑 `start.cmd jianying doctor` 确认草稿目录出现了。
+4. When they say continue, re-run `start.cmd jianying doctor` to confirm the draft directory exists.
 
-### Step 4 · 提醒草稿位置（可选，只提醒一次）
+### Step 4 · Mention draft storage (optional, once)
 
-剪映默认把草稿存在 C 盘，视频多了会占满。**提醒，但不强求**：
+JianYing stores drafts on the C: drive by default, which fills up. **Mention it, don't insist:**
 
-> 顺带一提：剪映默认把草稿存在 C 盘，之后视频多了容易占满。
-> 想改的话：剪映 → 右上角⚙设置 → 草稿位置 → 改成空间大的盘（比如 D 盘）。
-> **不改也能用**，只是 C 盘会越来越满。
+> By the way: JianYing keeps drafts on the C: drive by default, which fills up fast.
+> To change it: JianYing → gear icon → draft location → pick a roomier drive.
+> **It works fine either way** — C: just fills up over time.
 
-不要阻塞流程，他改不改都继续。
+Don't block on this. Whether they change it or not, continue.
 
-### Step 5 · API key（用户做，你只给命令）
+### Step 5 · API key (user action, you supply the command)
 
-**不要让用户把 key 贴到对话里。** 给这条命令让他自己跑：
+**Never let the user paste a key into the chat.** Give them this:
 
 ```bat
-cd <包目录>
+cd <bundle dir>
 start.cmd secrets set dashscope
 ```
 
-> 粘贴 key 后回车（输入不会显示）。这个 key 会按当前 Windows 用户加密保存，
-> 之后的命令和日志里都只会看到掩码。
+> Paste the key and press Enter (input stays hidden). It's encrypted for your Windows user;
+> commands and logs only ever show a masked version.
 
-设置完你验证一下：
+Then verify:
 
 ```bat
 start.cmd tts providers
 ```
 
-看到 `dashscope` 就说明好了。
+Seeing `dashscope` means it's set.
 
-> 没有 key 也能跑：会自动用 `edge`（免费神经语音，情绪弱一些）。
-> 两个都没有的话，就让内容不配音——**不要退化成机器音**。
+> Without a key it still works: it falls back to `edge` (free neural voices, less emotional range).
+> If neither is available, skip voice-over entirely — **never degrade to robotic SAPI**.
 
-### Step 6 · 登录要发布的平台（用户扫码，你开窗口）
+### Step 6 · Log in to the platform you'll publish to (they scan, you open the window)
 
 ```bat
 start.cmd login --platform kuaishou
 ```
 
-浏览器会弹出来并显示二维码。告诉用户：
+A browser opens with a QR code:
 
-> 浏览器里出二维码了，用手机扫一下。扫完我这边会自动继续。
+> A QR code is up in the browser — scan it with your phone. I'll continue automatically.
 
-**别用无头模式**，无头必吃滑块。
+**Never use headless mode for login.** Headless triggers CAPTCHAs.
 
-### Step 7 · 出片验证（你做）
+### Step 7 · Render a sample (you)
 
 ```bat
 start.cmd render --demo --voice
 ```
 
-出一条 12~20 秒的片子。把 mp4 路径给用户，让他看一眼画面和声音。
+Produces a 12–20 second clip. Give the user the mp4 path and ask them to look and listen.
 
-### Step 8 · 发布（你做，默认只预览）
+### Step 8 · Publish (you, dry run by default)
 
 ```bat
-start.cmd publish --platform kuaishou --file "<上一步的 mp4>" --desc "..." --topics "#话题1,#话题2"
+start.cmd publish --platform kuaishou --file "<mp4 from step 7>" --desc "..." --topics "#a,#b"
 ```
 
-默认 dryRun：**会上传、填好、截图，但不点发布**。
-把截图路径给用户确认，他说可以了，再加 `--no-dry-run` 真发。
+Default is dry run: **it uploads, fills the form, screenshots, and stops before submit.**
+Show the screenshot. When they approve, re-run with `--no-dry-run`.
 
-### Step 9 · 交接（说明白能力边界）
+### Step 9 · Handover (state the limits plainly)
 
-装完之后先跑一次：
+Run this first:
 
 ```bat
 start.cmd capabilities
 ```
 
-会列出降级阶梯（L1 原生子代理 → L2 独立会话 → L3 单 agent 顺序 → L4 纯工具）。
+It prints the degradation ladder (L1 native subagents → L2 CLI sessions → L3 single-agent role play → L4 tools only).
 
-然后告诉用户这几件事（照抄）：
+Then tell the user (verbatim is fine):
 
-> 装好了，现在是这个状态：
+> It's set up. Current state:
 >
-> - **MCP 工具**：已经写进 <宿主名> 的配置，**重启一次那个软件**才能用。重启前我可以用命令行干活。
-> - **技能说明**：已经放到 <路径>（有些宿主不读，没关系，工具描述里也写了用法）。
-> - **子代理**：这个装不了 —— 子代理是你用的那个 agent 软件自己的能力（Claude Code 的 Task、DSH 的 subagent）。
->   你这个如果**没有**，我就改成一件一件做（先选题、再写稿、再制作），结果一样，只是慢一点。
-> - **定时**：没有常驻后台。定时靠对话里的等待，**关掉对话就不跑了**。真要无人值守，得加个常驻进程（还没做）。
-> - **上下文被压缩**：不影响数据。压缩后它调一次 `dyops_brief` 就能想起全部状态，不会丢。
+> - **MCP tools**: written into <host name>'s config, but **that app must be restarted** before the
+>   tools appear. Until then I can work through the CLI.
+> - **Skill manifest**: copied to `<path>` (some hosts ignore it — fine, the tool descriptions carry
+>   the same guidance).
+> - **Subagents**: can't be installed — they're a capability of your agent app (Claude Code's Task,
+>   DSH's subagent). If yours doesn't have them, I'll do the roles one at a time; same result, slower.
+> - **Scheduling**: no resident daemon. Timers run inside the conversation — **close the conversation
+>   and they stop.** Truly unattended operation isn't implemented yet.
+> - **Context compaction**: doesn't lose data. One `dyops_brief` call restores the full picture.
 
 ---
 
-## 三、话术模板（直接抄）
+## 3. Phrasing (copy these)
 
-**开场：**
-> 我先把环境跑一遍，大概一分钟。
+**Opening:**
+> Let me run a quick environment check — about a minute.
 
-**遇到必须用户操作的地方：**
-> 这一步得你来点一下：<具体点哪里>。做完跟我说「继续」，我接着往下走。
+**When a step needs them:**
+> This part needs you: <exactly where to click>. Say "continue" when you're done and I'll pick it up.
 
-**不要这么说（会让人烦躁）：**
-- ❌ "请配置环境变量 PATH"
-- ❌ "请你安装 ffmpeg 并确保其在 PATH 中"
-- ❌ 一次抛出五件事让他做
+**Never say:**
+- ❌ "Please configure the PATH environment variable"
+- ❌ "Please install ffmpeg and make sure it's on PATH"
+- ❌ Five things at once
 
 ---
 
-## 四、常见坑
+## 4. Common traps
 
-| 现象 | 处理 |
+| Symptom | Action |
 |---|---|
-| `doctor` 说找不到 ffmpeg | 检查 `runtime\ffmpeg\bin\` 是否被杀软隔离；重新解压 |
-| `start.cmd` 一闪而过 | 在 cmd 里手动运行，看报错 |
-| 剪映装了但 `jianying doctor` 找不到 | 剪映必须**先启动过一次**才会建草稿目录；让用户打开一次剪映 |
-| qwen 报 `404 Model not exist` | 模型名必须是 `qwen3-tts-flash`，别用 `qwen-tts` |
-| 发布提示 `NEED_LOGIN` | 登录态过期，重跑 `login --platform <id>` |
-| 渲染很慢 | 确认用的是内置 node（`doctor` 会标「内置」）；30fps 一分钟内正常 |
+| `doctor` can't find ffmpeg | Check whether `runtime\ffmpeg\bin\` was quarantined; re-extract |
+| `start.cmd` flashes and closes | Run it from an interactive cmd to see the error |
+| JianYing installed but `jianying doctor` can't find it | JianYing creates its draft dir on **first launch** — have the user open it once |
+| qwen returns `404 Model not exist` | Model must be `qwen3-tts-flash`; `qwen-tts` does not exist |
+| Publish returns `NEED_LOGIN` | Session expired — re-run `login --platform <id>` |
+| Rendering is slow | Confirm it's using the bundled Node (`doctor` marks it 内置); 30 fps should take under a minute |

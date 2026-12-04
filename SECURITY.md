@@ -1,93 +1,98 @@
-# 安全须知（重要，请先读）
+# Security
 
-> 这个包里**不含任何账号凭据**。但你在用它的过程中会产生敏感数据，处理不好会出大事。
+> This package contains **no credentials**. But using it produces sensitive data — handle it carefully.
 
----
-
-## 一、包里有什么 / 没有什么
-
-**这个发行包里没有：**
-
-- ❌ API key（qwen / OpenAI / 任何模型 key）
-- ❌ 平台登录态（Cookie、session）
-- ❌ 你的账号名、作品、粉丝数据
-- ❌ `config.yaml`、`secrets.json`、`accounts/`、`media/`、`runs/`
-
-**包里的东西只有：** 代码、模板、技法库、内置 Node/ffmpeg、剪映安装包、文档。
-已扫描确认：包内**查不到任何真实 key 或用户身份字符串**。
-
-**所有敏感数据都在** `~/.dyops/`（Windows 一般是 `C:\Users\<你>\.dyops\`），和安装包完全分离。
+[中文版](SECURITY.zh-CN.md)
 
 ---
 
-## 二、绝对不能做的事
+## What is and isn't in this package
 
-### ⛔ 不要把这些东西发给别人 / 传到网上
+**Not included:**
 
-| 路径 | 里面是什么 | 泄露后果 |
+- ❌ API keys (qwen / OpenAI / any model provider)
+- ❌ Platform sessions (cookies, tokens)
+- ❌ Account names, published works, follower data
+- ❌ `config.yaml`, `secrets.json`, `accounts/`, `media/`, `runs/`
+
+**Included:** source code, templates, craft knowledge base, bundled Node/ffmpeg, JianYing installer, docs.
+Scanned and confirmed: no real key or user-identifying string appears anywhere in the package.
+
+**All sensitive data lives in `~/.dyops/`** (`C:\Users\<you>\.dyops\` on Windows), completely separate
+from the install directory.
+
+---
+
+## Never do these
+
+### ⛔ Never send these to anyone, or upload them
+
+| Path | Contents | Impact of leaking |
 |---|---|---|
-| `~/.dyops/accounts/<id>/profile/` | **完整浏览器配置**：Cookie、登录态、Local Storage | **等同于把账号交给别人**，对方可以直接发视频、改资料 |
-| `~/.dyops/secrets.json` | 加密后的 API key | 换台机器解不开，但在你自己的机器上仍可被同用户程序读取 |
-| `~/.dyops/config.yaml` | 账号配置、预算、策略 | 泄露你的运营策略（危害较小） |
-| `~/.dyops/orders/` `media/` | 未发布的内容 | 泄露选题和未发作品 |
+| `~/.dyops/accounts/<id>/profile/` | Full browser profile: cookies, session, local storage | **Equivalent to handing over the account.** Anyone can publish, edit the profile, etc. |
+| `~/.dyops/secrets.json` | Encrypted API keys | Unreadable on another machine, but readable by any process running as you |
+| `~/.dyops/config.yaml` | Account config, budget, strategy | Reveals your operating strategy (lower severity) |
+| `~/.dyops/orders/`, `media/` | Unpublished content | Leaks topics and unreleased work |
 
-**尤其注意**：`accounts/<id>/profile` 目录动辄几百 MB，里面不光有登录态，
-还有你的浏览历史、缓存的网页。**打包发给别人 = 把账号和设备指纹一起交出去。**
+**In particular:** `accounts/<id>/profile` is hundreds of megabytes and contains not just the session
+but browsing history and cached pages. **Sending it to someone hands over both the account and the
+device fingerprint.**
 
-### ⛔ 不要把 key 贴进对话
+### ⛔ Never paste a key into a chat
 
-- 不要贴进聊天框（会被记录在会话历史里）
-- 不要写进 `config.yaml`（会被备份、可能被同步）
-- 不要写进代码（会提交到 git）
+- Not into the chat box (it is recorded in the conversation history)
+- Not into `config.yaml` (it gets backed up, possibly synced)
+- Not into source code (it ends up in git)
 
-**正确做法**：
+**Do this instead:**
 
 ```bat
 start.cmd secrets set dashscope
 ```
 
-粘贴后回车，输入不回显。Windows 下用 DPAPI 按**当前用户**加密，
-换机器、换用户都解不开。所有命令输出、日志、错误信息里，key 都会被自动抹成 `***`。
+Paste, press Enter. Input is not echoed. On Windows the key is encrypted with DPAPI **scoped to the
+current user** — it cannot be decrypted on another machine or by another user. All command output,
+logs, and error messages pass through a redactor that replaces the key with `***`.
 
-### ⛔ 不要把 `~/.dyops` 放在网盘同步目录里
+### ⛔ Never put `~/.dyops` inside a synced folder
 
-iCloud / OneDrive / 坚果云 会同步 cookie 和 key。
-**如果 `~/.dyops` 在同步目录下，停掉同步或换位置。**
-
----
-
-## 三、如果你要把包给别人用
-
-**给别人**：直接给 `dyops/` 这个目录（或它的 zip）。**不要带 `~/.dyops`**。
-
-**别人拿到之后**：需要自己用 `secrets set` 配 key、自己扫码登录。
-登录态不能转移，也不该转移。
+iCloud / OneDrive / Dropbox will sync cookies and keys. **If `~/.dyops` is inside a sync folder,
+either stop syncing it or move the data directory.**
 
 ---
 
-## 四、如果你怀疑泄露了
+## Sharing the package with someone else
 
-1. **API key**：立刻去控制台作废并重新生成（百炼 / OpenAI 都一样）。
-   然后在本机重新 `secrets set`。
-2. **平台账号**：去平台后台"登录设备管理"里踢掉陌生设备，改密码。
-3. **成片/草稿**：本地删掉确认一下 `media/` 里没有不该外传的内容。
+Give them the `dyops/` directory (or its zip). **Do not include `~/.dyops`.**
+
+They then configure their own key and log in themselves. Sessions are not transferable, and shouldn't be.
 
 ---
 
-## 五、程序本身做了哪些防护
+## If you suspect a leak
 
-| 措施 | 说明 |
+1. **API key:** revoke it in the provider console and issue a new one (DashScope, OpenAI — same
+   procedure), then re-run `secrets set` locally.
+2. **Platform account:** use the platform's "logged-in devices" page to kick unknown devices, then
+   change the password.
+3. **Media / drafts:** delete locally and verify nothing unintended is in `media/`.
+
+---
+
+## Protections built into the program
+
+| Measure | Detail |
 |---|---|
-| DPAPI 加密 | key 按 Windows 当前用户加密，文件里查不到明文（已实测） |
-| 输出脱敏 | 所有日志和错误信息过 `redact`，key 显示为 `***` |
-| 只显示掩码 | `secrets ls` 只输出 `sk-a…7eb8` |
-| 删除越界拦截 | 清理功能只允许删 `media/` 内的路径，`media rm ..\config.yaml` 会被拒绝 |
-| 浏览器缓存隔离 | `cache clean --browser` 只删 Cache 目录，**不动 Cookies** |
-| 发布前预览 | 默认 dryRun，上传填好后截图给你确认，不点发布 |
+| DPAPI encryption | Keys are encrypted per Windows user; verified that no plaintext exists on disk |
+| Output redaction | All logs and errors pass through `redact`; keys render as `***` |
+| Masked display | `secrets ls` prints only `sk-a…7eb8` |
+| Delete guard | Cleanup only removes paths inside `media/`; `media rm ..\config.yaml` is rejected |
+| Browser cache isolation | `cache clean --browser` deletes only cache directories, **never cookies** |
+| Publish dry run | Default is upload + fill + screenshot, no submit |
 
 ---
 
-## 六、一句话总结
+## One line
 
-> **包可以随便传，`~/.dyops` 一个字节都别外传。**
-> **key 只用 `secrets set` 输入，永远不要出现在对话、配置、代码里。**
+> **The package is shareable. `~/.dyops` is not, ever.**
+> **Keys enter only via `secrets set` — never in chat, config, or code.**
