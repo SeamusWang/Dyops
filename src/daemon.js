@@ -284,6 +284,14 @@ function startDaemon({ tick = TICK_MS } = {}) {
     const cfg = ctx.cfg;
     const st = ctx.state;
 
+    // 心跳也由守护进程写一份：**模型在不在都一样**，
+    // 看板上的"在线"不再依赖 agent 是否醒着
+    try {
+      require('./heartbeat').beat({ gate: st.state, mode: 'daemon' });
+    } catch {
+      /* 心跳失败不影响调度 */
+    }
+
     if (!nextSlot) nextSlot = computeNextRun(cfg, now);
 
     writeInfo({

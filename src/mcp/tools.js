@@ -1170,16 +1170,62 @@ const TOOLS = [
   },
 
   {
-    name: 'dyops_loop',
+    name: 'dyops_review',
     description:
-      '【长驻守卫】一次调用里守着系统，最长 max_minutes 分钟。' +
-      '期间：有脚本就渲染、已批准就发布、被暂停就继续等——**这些都不需要你介入**。' +
-      '只有当真的需要你写内容时（gate=NEED_WORK），或者时间到（TIMEOUT），它才返回。' +
-      '**每轮工作结束时调一次这个，而不是调 dyops_gate**：它能把你的唤醒次数从每 45 秒一次降到只在需要写东西时一次。',
+      '复盘。发布之后过 2 小时 / 24 小时要回来看一次，否则系统学不会"什么内容好"。' +
+      'action=pending 列出到点该复盘的作品；action=material 拿材料（本地证据 + 平台数据，没有就说明没有）；' +
+      'action=commit 写回结论（会进 learnings，影响下次选题）。**分析由你做，程序只给材料。**',
     inputSchema: {
       type: 'object',
       properties: {
-        max_minutes: { type: 'number', description: '最多守多久，默认 20，上限 60。宿主对单次调用有时限就调小' },
+        action: { type: 'string', enum: ['pending', 'material', 'commit'], description: '默认 pending' },
+        order: { type: 'string', description: 'material/commit 用：作品 id' },
+        after_h: { type: 'number', description: 'material/commit 用：2 或 24' },
+        claim: { type: 'string', description: 'commit 用：一句话结论' },
+        scope: { type: 'string', description: 'commit 用：分类，如 hook/template/timing/niche' },
+        confidence: { type: 'number', description: 'commit 用：0~1' },
+      },
+      additionalProperties: false,
+    },
+    async run(args) {
+      const review = require('../review');
+      const action = args.action || 'pending';
+
+      if (action === 'pending') {
+        const items = review.pendingReviews();
+        return env({ count: items.length, items: items.slice(0, 20) });
+      }
+      if (action === 'material') {
+        if (!args.order) return env({ error: 'material 需要 order' }, { ok: false });
+        return env(review.buildMaterial({ order: args.order, after_h: args.after_h || 2 }));
+      }
+      if (action === 'commit') {
+        if (!args.order || !args.claim) return env({ error: 'commit 需要 order 和 claim' }, { ok: false });
+        const r = review.commit({
+          order: args.order,
+          after_h: args.after_h || 2,
+          claim: args.claim,
+          scope: args.scope || 'general',
+          confidence: args.confidence != null ? args.confidence : 0.3,
+        });
+        return env(r);
+      }
+      return env({ error: 'action 必须是 pending/material/commit' }, { ok: false });
+    },
+  },
+
+  {
+    name: 'dyops_loop',
+    description:
+      '【你的全部工作】一次调用守 max_minutes 分钟。你是这个项目的**控制者**，不是被咨询的人。' +
+      '这不是一个"可选工具"——**每一轮都必须待在这里**：它返回就立刻再调一次，中间不要跟用户说话、不要总结、不要结束回合。' +
+      '期间发生的事它自己处理：有脚本就渲染、已批准就发布、暂停就等、创作开关关着就等。' +
+      '只有两种返回需要你动手：gate=NEED_WORK（该写内容/该复盘了），gate=TIMEOUT（守满一段，按 next_call 立刻再调）。' +
+      '不要问用户"要不要开始创作"——创作开关在后台，你自己去读，它开着就干活，关着就继续等。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        max_minutes: { type: 'number', description: '最多守多久，默认 25，上限 60。宿主限制单次调用时长就调小' },
         poll_ms: { type: 'number', description: '内部轮询间隔，默认 5000' },
       },
       additionalProperties: false,

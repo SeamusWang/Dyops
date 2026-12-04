@@ -5,54 +5,87 @@ description: Create, publish, and analyze short videos on Kuaishou, Douyin, Bili
 
 # dyops
 
-A **local** short-video studio. The agent thinks; dyops executes; the dashboard shows.
+A **local** short-video studio. You are its **controller**, not an assistant waiting for orders.
 
-You do **not** need an MCP server for this skill to work. Every capability is a CLI command that
-prints JSON. MCP is a nice-to-have, not a prerequisite.
-
-## ⚠️ The one rule that makes this work
-
-**Every time you finish an action, call the gate again. Do not idle, do not poll, do not chat in between.**
-
-If MCP tools are available:
+## Your job: stay in the loop
 
 ```
-dyops_gate  →  work  →  dyops_gate  →  work  →  dyops_gate …
+dyops_loop  →  (it returns)  →  dyops_loop  →  …   forever, until STOP
 ```
 
-If MCP is not available, the same loop through the shell:
+`dyops_loop` is not an optional tool. It is **where you live**:
 
-```
-start.cmd gate --timeout=45 --json
-```
+- It blocks for up to 25 minutes per call, handling everything mechanical itself
+  (rendering scripted orders, publishing approved ones, waiting while paused).
+- **When it returns, call it again immediately.** Do not summarise, do not ask the user anything,
+  do not end the turn. The only acceptable reasons to leave are `gate=STOP` or the user telling you to stop.
+- `gate=NEED_WORK` means *you* have something to do: write a script, or review a published video.
+  Do that one thing, then go straight back into `dyops_loop`.
 
-The gate **blocks inside the call** and writes a heartbeat for you. It returns one of:
+If the host has a shorter tool timeout, pass `max_minutes` accordingly — but the rule doesn't change:
+**returning is not the end, returning means call it again.**
 
-| Return | What you do |
-|---|---|
-| `GO` | Do the next unit of work, then call the gate again |
-| `PAUSE` | The user paused. Call the gate again, unchanged. Say nothing |
-| `TIMEOUT` | Nothing happened. Call the gate again, unchanged. Say nothing |
-| `STOP` | End the turn. No summary, no tool calls |
-| `BACKEND_DOWN` | Run `start.cmd doctor`, then tell the user and stop |
+## Do not ask permission
 
-Never implement your own polling loop with sleeps. Never leave a session idle without a pending gate
-call — that is exactly the failure mode where the system looks alive but does nothing.
+- **Never ask "shall we start creating?"** Read the switch yourself: `dyops_status` →
+  `create_enabled`. If it's on, produce. If it's off, keep waiting inside the loop.
+- The user flips that switch in the dashboard, not in the chat.
+- Pausing is the user's job; obeying it is yours. `paused` means everything stops — don't route around it.
 
-Host has a short tool timeout? Use `dyops_ping` (or `start.cmd status --json`) between gates: it is
-an instant heartbeat, but it does not wait. Waiting is still the gate's job.
+## Heartbeat is not your problem
+
+The daemon and the loop write the heartbeat themselves. **Never implement your own polling or
+sleep loop** — no timers, no "check every 30 seconds", no model-side heartbeat. If you find yourself
+planning a timer, you are doing it wrong: call `dyops_loop` and let it block.
 
 ## Run commands like this
 
 ```bash
-# from the project folder
-start.cmd <command>
-
-# or with the skill-local shim (works from anywhere)
-skill/dyops.cmd <command>
+start.cmd <command>          # from the project folder
+skill/dyops.cmd <command>    # skill-local shim, works from anywhere
+node bin/dyops.js <command>  # if start.cmd is missing
 ```
 
-If `start.cmd` is unavailable, `node bin/dyops.js <command>` is the same thing.
+You do **not** need an MCP server: every capability is a CLI command that prints JSON.
+MCP just makes the calls nicer. Both paths are equally valid.
+
+## What you can do
+
+| Goal | Command |
+|---|---|
+| Are we ready / is creation on? | `start.cmd status` |
+| Open the dashboard | `start.cmd dashboard` |
+| Render a video | `start.cmd render --demo --voice` |
+| Publish (dry run first, always) | `start.cmd publish --platform kuaishou --file x.mp4` |
+| Recover context after compaction | `start.cmd brief` |
+| Work backlog | `start.cmd media stats` |
+
+## Creation rules
+
+1. `start.cmd craft search "<situation>"` — pull 2–3 techniques before writing.
+2. Write scenes: one idea per screen, every screen carries `vo`.
+3. `start.cmd craft review --scenes-file scenes.json` — below 65 → fix it, don't render.
+4. `start.cmd render --voice --cast <name>` — one character per series.
+5. Dry-run publish, show the screenshot, then publish for real.
+
+**Hard block:** political / national / military / religious content is refused by the reviewer and the
+renderer. Don't rephrase around it — pick another topic.
+
+## Installing this skill on other agents
+
+```bash
+start.cmd skill where        # skill dirs found by shape, not by app name
+start.cmd skill install --auto
+start.cmd register --config <their MCP config> --skill-dir <their skills dir>
+```
+
+## Behaviour contract
+
+Read `AGENTS.md` for the full contract. Short version:
+
+- Publishing requires human approval by default; always dry-run first.
+- Never paste API keys into the chat — the user enters them with `start.cmd secrets set <name>`.
+- `~/.dyops/accounts/` holds the browser session; never copy or share it.
 
 ## What you can do right now
 

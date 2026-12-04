@@ -50,27 +50,37 @@ function actionable(store) {
  * @param {{max_minutes?:number, poll_ms?:number, renderFn?:Function, publishFn?:Function}} opts
  */
 async function runLoop(opts = {}) {
-  const maxMin = Math.min(60, Math.max(1, Number(opts.max_minutes) || 20));
+  const maxMin = Math.min(60, Math.max(1, Number(opts.max_minutes) || 25));
   const pollMs = Math.max(1000, Number(opts.poll_ms) || 5000);
   const deadline = Date.now() + maxMin * 60000;
   const heartbeat = require('./heartbeat');
   const store = require('./store');
+  const cfgmod = require('./config');
   const startedAt = nowIso();
   const did = [];
   let waited = 0;
+  let seenPaused = false;
 
   while (Date.now() < deadline) {
     const st = state.read();
+    // 心跳由程序写：模型在不在都一样
     heartbeat.beat({ gate: st.state, mode: 'loop' });
 
     if (st.state === 'stopped') {
       return { gate: 'STOP', state: 'stopped', reason: st.reason, did, started_at: startedAt };
     }
 
-    if (st.state === 'running') {
+    const createOn = (() => {
+      try {
+        return !!(cfgmod.exists() && cfgmod.load().config.create.enabled);
+      } catch {
+        return false;
+      }
+    })();
+
+    if (st.state === 'running' && createOn) {
       const { toRender, toPublish } = actionable(store);
 
-      // ① 有脚本没渲染：自己渲
       if (toRender.length && opts.renderFn) {
         const o = toRender[0];
         try {
@@ -82,7 +92,6 @@ async function runLoop(opts = {}) {
         continue;
       }
 
-      // ② 已批准待发布：自己发
       if (toPublish.length && opts.publishFn) {
         const o = toPublish[0];
         try {
@@ -94,25 +103,30 @@ async function runLoop(opts = {}) {
         continue;
       }
 
-      // ③ 轮到该做内容了：这时候才需要模型
       const task = pendingProduction();
-      if (task) return { gate: 'NEED_WORK', state: 'running', task, did, started_at: startedAt };
-      if (!toRender.length && !toPublish.length && !task) {
-        const info = require('./daemon').info() || {};
-        const slot = info.next_production_at ? Date.parse(info.next_production_at) : null;
-        if (slot && Date.now() >= slot) {
+      if (task) return { gate: 'NEED_WORK', state: 'running', kind: 'produce', task, did, started_at: startedAt };
+
+      try {
+        const due = require('./review').pendingReviews();
+        if (due.length) {
           return {
             gate: 'NEED_WORK',
             state: 'running',
-            task: { publish_at: info.next_publish_at || null, prep_hours: null, status: 'pending' },
+            kind: 'review',
+            task: due[0],
+            pending_reviews: due.length,
             did,
             started_at: startedAt,
           };
         }
+      } catch {
+        /* 复盘模块不可用就跳过 */
       }
     }
 
-    // 暂停 / 等排期：继续待着，不返回
+    if (st.state === 'paused') seenPaused = true;
+
+    // 没活 / 暂停 / 创作关着：**继续待着**，不返回、不打扰模型
     waited += pollMs;
     await sleep(Math.min(pollMs, Math.max(0, deadline - Date.now())));
   }
@@ -121,10 +135,19 @@ async function runLoop(opts = {}) {
   return {
     gate: 'TIMEOUT',
     state: state.read().state,
+    create_enabled: (() => {
+      try {
+        return !!(cfgmod.exists() && cfgmod.load().config.create.enabled);
+      } catch {
+        return false;
+      }
+    })(),
+    seen_paused: seenPaused,
     did,
     waited_s: Math.round(waited / 1000),
     started_at: startedAt,
     next_at: info.next_production_at || info.next_publish_at || null,
+    next_call: `立刻再调一次 dyops_loop（这次守了 ${maxMin} 分钟）。不要在两次调用之间跟用户说话或结束回合。`,
   };
 }
 
