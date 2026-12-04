@@ -192,6 +192,35 @@ Agents without subagent support degrade gracefully — see `start.cmd capabiliti
 
 ---
 
+## Upgrading and migrating (no data loss)
+
+Everything stateful lives in `~/.dyops/` — the code directory holds nothing you can't re-download.
+That separation is what makes upgrades safe:
+
+| Upgrade path | What happens to your data |
+|---|---|
+| Re-extract a new zip over the old folder | **Untouched.** Data isn't in the code folder |
+| `git pull` in the repo | **Untouched.** `~/.dyops` is gitignored |
+| Run `install` again | **Untouched.** It only rewrites host MCP config, and backs up first |
+| Move to another machine | Copy `~/.dyops` yourself; keys and sessions need re-setup (they're machine-bound) |
+
+`install` **automatically backs up** `config.yaml`, `secrets.json`, `accounts/`, `orders/`,
+`learnings.jsonl` to `~/.dyops/backups/pre-install-<timestamp>/` before it touches anything.
+It never deletes, only writes new files.
+
+Manual backup any time:
+
+```bash
+start.cmd backup          # config + keys + sessions + orders + learnings (~200MB, mostly sessions)
+start.cmd backup --full   # also media and frames (hundreds of MB)
+start.cmd backup ls       # list existing backups
+```
+
+Restore = copy the backup directory's contents back into `~/.dyops`. Nothing is overwritten silently.
+
+**What genuinely cannot migrate:** API keys (DPAPI is per-user) and platform sessions (bound to the
+browser profile). On a new machine you re-enter the key and re-scan the QR code. Plan for 2 minutes.
+
 ## Honest limitations
 
 - **The daemon executes, it doesn't think.** `dyops daemon` runs resident, ticks every 30 s, and

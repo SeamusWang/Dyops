@@ -357,6 +357,33 @@ node bin/dyops.js publish --platform kuaishou --file <上一步的 mp4> \
 # 看截图确认 → 加 --no-dry-run 真发
 ```
 
+## 升级与迁移（不会丢数据）
+
+所有状态都在 `~/.dyops/`，代码目录放的都是能重新下载的东西。这个分离就是升级安全的原因：
+
+| 升级方式 | 你的数据 |
+|---|---|
+| 新 zip 覆盖解压到旧目录 | **不受影响**，数据不在代码目录 |
+| 仓库里 `git pull` | **不受影响**，`~/.dyops` 在 gitignore 里 |
+| 重跑 `install` | **不受影响**，它只改宿主 MCP 配置，而且改之前先备份 |
+| 换机器 | 自己拷 `~/.dyops`；key 和登录态要重新弄（跟机器绑定） |
+
+`install` 会**自动备份** `config.yaml`、`secrets.json`、`accounts/`、`orders/`、`learnings.jsonl`
+到 `~/.dyops/backups/pre-install-<时间戳>/`，在动任何东西之前。**只写不删。**
+
+随时手动备份：
+
+```bash
+start.cmd backup          # 配置 + 密钥 + 登录态 + 制片单 + 结论（约 200MB，主要是登录态）
+start.cmd backup --full   # 连成片和中间帧一起（几百 MB）
+start.cmd backup ls       # 看已有备份
+```
+
+恢复 = 把备份目录里的内容拷回 `~/.dyops`。不会静默覆盖任何东西。
+
+**确实迁不走的**：API key（DPAPI 按用户绑）和平台登录态（绑浏览器配置）。
+换机器要重新输 key、重新扫码，预留两分钟。
+
 ## 本地缓存
 
 本地会攒四类东西，体量差很多（实测某台机器）：

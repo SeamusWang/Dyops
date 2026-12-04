@@ -127,15 +127,32 @@ Start-Process -FilePath "<bundle dir>\installers\JianyingPro-installer.exe"
 
 4. When they say continue, re-run `start.cmd jianying doctor` to confirm the draft directory exists.
 
-### Step 4 · Mention draft storage (optional, once)
+### Step 4 · JianYing storage location — **ask, don't just mention**
 
-JianYing stores drafts on the C: drive by default, which fills up. **Mention it, don't insist:**
+JianYing puts drafts on the **system drive by default**:
 
-> By the way: JianYing keeps drafts on the C: drive by default, which fills up fast.
-> To change it: JianYing → gear icon → draft location → pick a roomier drive.
-> **It works fine either way** — C: just fills up over time.
+```
+C:\Users\<you>\AppData\Local\JianyingPro\User Data\Projects\com.lveditor.draft
+```
 
-Don't block on this. Whether they change it or not, continue.
+Drafts are big (a few hundred MB each once you add material), and this folder is on C:.
+The program reads this path dynamically, so **either choice works** — it's about disk space, not function.
+
+**Ask once, with the actual path and a recommendation:**
+
+> JianYing is installed. One setting worth changing:
+>
+> Its drafts go to `C:\Users\<you>\AppData\Local\JianyingPro\User Data\Projects\com.lveditor.draft`
+> by default — that's your system drive, and drafts get large (a few hundred MB each once you add footage).
+>
+> Want to move it to a roomier drive? JianYing → gear icon (top right) → 草稿位置 → pick D: or similar.
+> Takes 30 seconds. **Or leave it — it works either way**, C: just fills up over time.
+>
+> Either way, say "continue" when you're done and I'll move on.
+
+Then call `start.cmd jianying doctor` again and report the path you detect, so the user can confirm it matches.
+
+Don't block on this. If they say "leave it", move on immediately.
 
 ### Step 5 · API key — **ask which way they prefer**
 

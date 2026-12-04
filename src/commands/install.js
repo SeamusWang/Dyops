@@ -175,6 +175,24 @@ async function main(args) {
 
   // 装之前先扫一遍：有阻塞项就别装到一半才发现
   if (!doUninstall && !skipPreflight) {
+    // 有旧数据就先自动备份一次，避免升级把东西弄丢
+    try {
+      const fsx = require('fs');
+      const bak = require('../backup');
+      const home = p();
+      const hasOld =
+        fsx.existsSync(path.join(home, 'config.yaml')) ||
+        fsx.existsSync(path.join(home, 'orders')) ||
+        fsx.existsSync(path.join(home, 'accounts'));
+      const last = bak.list()[0];
+      const today = new Date().toISOString().slice(0, 10);
+      if (hasOld && (!last || String(last.at).slice(0, 10) !== today)) {
+        const r = bak.run({ label: 'pre-install' });
+        log.dim(`安装前已自动备份旧数据（${r.human}）→ ${r.dest}`);
+      }
+    } catch {
+      /* 备份失败不阻塞安装，但 preflight 会提示旧数据 */
+    }
     try {
       const r = await require('../preflight').scan({ skipNet: true });
       const blocked = r.checks.filter((c) => c.status === 'blocked');

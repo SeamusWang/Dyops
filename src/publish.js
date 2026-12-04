@@ -82,6 +82,18 @@ async function login({ platform, accountId = 'default', waitSeconds = 180 }) {
       if (st.ok || leftLogin) {
         await sleep(2500);
         await shot(page, path.join(dir, 'logged-in.png'));
+        // 记一笔登录态，看板的账号红绿灯读这个，不用每次开浏览器探测
+        try {
+          const accDir = p('accounts', accountId);
+          fs.mkdirSync(accDir, { recursive: true });
+          fs.writeFileSync(
+            path.join(accDir, 'login.json'),
+            JSON.stringify({ platform, ok: true, at: new Date().toISOString(), note: st.ok ? 'detected_upload_input' : 'url_left_login' }, null, 2),
+            'utf8'
+          );
+        } catch {
+          /* 记录失败不影响登录结果 */
+        }
         return {
           ok: true,
           platform,

@@ -45,6 +45,7 @@ dyops —— 短视频自动创作 / 发布 / 复盘
   dyops publish --platform <id> --file <mp4> [--dry-run]
                                发布（默认 dryRun，只预览不提交）
   dyops render --demo          演示渲染：动态文字 + 音乐，出 12 秒样例
+  dyops backup [--full]        备份数据（配置/密钥/登录态/制片单），升级或换机前先跑
   dyops daemon <start|stop|status|logs>  常驻执行器（定时推进队列，不调 LLM）
   dyops daemon install         加入开机自启
   dyops serve                  启动本地看板（打印地址+端口，自动开浏览器）
@@ -140,6 +141,7 @@ async function main() {
   if (cmd === 'stop') return simpleState('stopped', 'cli stop');
   if (cmd === 'serve') return require('../src/commands/serve').main(rest);
   if (cmd === 'daemon') return require('../src/commands/daemon-cmd').main(rest);
+  if (cmd === 'backup') return require('../src/commands/backup').main(rest);
   if (cmd === 'uninstall') return require('../src/commands/install').main(['--uninstall']);
 
   if (cmd === 'mcp') {

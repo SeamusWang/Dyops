@@ -36,6 +36,91 @@ function text(res, code, body, type = 'text/plain; charset=utf-8') {
 }
 
 /** 汇总看板要的数据 */
+/** 近 N 天的用量序列（来自 usage.jsonl） */
+function usageSeries(days = 14) {
+  const file = p('usage.jsonl');
+  const buckets = {};
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
+    buckets[d] = { date: d, create: 0, render: 0, publish: 0, cost: 0 };
+  }
+  if (fs.existsSync(file)) {
+    for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+      if (!line.trim()) continue;
+      let e;
+      try {
+        e = JSON.parse(line);
+      } catch {
+        continue;
+      }
+      const d = String(e.at || '').slice(0, 10);
+      if (!buckets[d]) continue;
+      if (e.kind === 'create') buckets[d].create++;
+      if (e.kind === 'render') buckets[d].render++;
+      if (e.kind === 'publish') buckets[d].publish++;
+      if (typeof e.cost_cny === 'number') buckets[d].cost += e.cost_cny;
+    }
+  }
+  return Object.values(buckets);
+}
+
+/** 制片单（队列 + 日历 + 待审都用它） */
+function ordersPayload() {
+  const store = require('./store');
+  const rows = (store.listOrders() || []).map((o) => ({
+    id: o.id,
+    stage: o.stage,
+    next_action: o.next_action,
+    platform: o.platform,
+    topic: o.topic || (o.brief && o.brief.topic) || null,
+    artifact: o.artifact || null,
+    duration: o.duration || (o.scene_seconds ? o.scene_seconds.reduce((a, b) => a + b, 0) : null),
+    scheduled_at: o.scheduled_at || o.publish_at || null,
+    updated_at: o.updated_at || o.created_at || null,
+    approval: o.approval || 'pending',
+  }));
+  rows.sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')));
+  return rows;
+}
+
+/** 账号登录态：读 accounts/<id>/login.json（登录时写入），不实时开浏览器探测 */
+function accountsPayload() {
+  const out = [];
+  let list = [];
+  try {
+    list = require('./platforms').PLATFORMS || [];
+  } catch {
+    return out;
+  }
+  const accountsDir = p('accounts');
+  let marks = {};
+  if (fs.existsSync(accountsDir)) {
+    for (const acc of fs.readdirSync(accountsDir, { withFileTypes: true })) {
+      if (!acc.isDirectory()) continue;
+      const f = path.join(accountsDir, acc.name, 'login.json');
+      if (fs.existsSync(f)) {
+        try {
+          const j = JSON.parse(fs.readFileSync(f, 'utf8'));
+          marks[j.platform] = { at: j.at, ok: !!j.ok, account: acc.name };
+        } catch {
+          /* 坏文件忽略 */
+        }
+      }
+    }
+  }
+  for (const pf of list) {
+    const m = marks[pf.id];
+    out.push({
+      id: pf.id,
+      name: pf.name,
+      logged: m ? m.ok : null,
+      at: m ? m.at : null,
+      note: m ? '上次登录记录' : '未登录或没记录',
+    });
+  }
+  return out;
+}
+
 function statusPayload() {
   const st = state.read();
   const cfgmod = require('../src/config');
@@ -69,6 +154,9 @@ function statusPayload() {
       unpublished: s.unpublished,
       published: s.published,
       total_human: s.totalHuman,
+      total_mb: Math.round(s.total / 1048576),
+      framesBytes: Math.round(s.framesBytes / 1048576),
+      frames_human: s.framesHuman,
       recent: m.list().slice(0, 8).map((r) => ({
         id: r.id,
         status: r.status,
@@ -134,7 +222,45 @@ function start({ port = null, open = true, quiet = false } = {}) {
         return text(res, 200, fs.readFileSync(file, 'utf8'), 'text/html; charset=utf-8');
       }
 
-      if (req.method === 'GET' && route === '/api/status') return json(res, 200, statusPayload());
+      if (req.method === 'GET' && route === '/api/status') {
+        const base = statusPayload();
+        return json(res, 200, { ...base, usage: usageSeries(14) });
+      }
+
+      if (req.method === 'GET' && route === '/api/usage') {
+        const days = Number(url.searchParams.get('days') || 14);
+        return json(res, 200, { days, series: usageSeries(days) });
+      }
+
+      if (req.method === 'GET' && route === '/api/orders') {
+        return json(res, 200, { items: ordersPayload() });
+      }
+
+      if (req.method === 'GET' && route === '/api/accounts') {
+        return json(res, 200, { items: accountsPayload() });
+      }
+
+      // 审批：把 rendered 的制片单放行或驳回
+      if (req.method === 'POST' && route === '/api/approve') {
+        const body = await readBody(req);
+        const store = require('./store');
+        const o = store.loadOrder(body.id);
+        if (!o) return json(res, 404, { ok: false, error: '没有这个制片单' });
+        if (body.action === 'approve') {
+          o.approval = 'approved';
+          o.stage = 'queued';
+          o.next_action = 'publish';
+        } else if (body.action === 'reject') {
+          o.approval = 'rejected';
+          o.stage = 'rejected';
+          o.next_action = 'none';
+        } else {
+          return json(res, 400, { ok: false, error: 'action 必须是 approve/reject' });
+        }
+        o.updated_at = nowIso();
+        store.saveOrder(o);
+        return json(res, 200, { ok: true, order: o.id, stage: o.stage });
+      }
 
       if (req.method === 'GET' && route === '/api/media') {
         const media = require('./media');
