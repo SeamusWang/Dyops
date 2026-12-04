@@ -97,10 +97,42 @@ function sceneSeconds(sc, fallback = 3) {
  * @param {object} opts {platform, totalSeconds}
  * @returns {score, issues[], passed[], summary}
  */
-function review(scenes, { platform = 'douyin', totalSeconds = null } = {}) {
+/**
+ * 内容红线：命中直接判死，不参与打分。
+ * 政治/国家类内容一律不碰 —— 这类东西没有「改一改还能用」，只有「不做」。
+ */
+const FORBIDDEN_DEFAULT = ['政治', '国家领导人', '党政机关', '国旗国徽', '民族宗教', '涉政事件', '军事冲突', '领土争议'];
+
+function checkForbidden(scenes, forbidden = FORBIDDEN_DEFAULT) {
+  const text = (Array.isArray(scenes) ? scenes : [])
+    .map((s) => `${s.title || ''}${s.sub || ''}${s.vo || ''}${s.kicker || ''}`)
+    .join(' ')
+    .replace(/<[^>]+>/g, '');
+  const hits = (forbidden || []).filter((w) => w && text.includes(w));
+  if (!hits.length) return null;
+  return {
+    score: 0,
+    hardBlock: true,
+    issues: [
+      {
+        level: 'error',
+        id: 'forbidden-topic',
+        msg: `命中内容红线：${hits.join('、')}`,
+        fix: '这类内容不做，换题。不要试图改写规避——换一个完全无关的方向。',
+      },
+    ],
+    passed: [],
+    summary: '不可创作：涉及政治/国家类红线',
+  };
+}
+
+function review(scenes, { platform = 'douyin', totalSeconds = null, forbidden = null } = {}) {
   const issues = [];
   const passed = [];
   const add = (level, id, msg, fix, craft) => issues.push({ level, id, msg, fix, craft });
+
+  const blocked = checkForbidden(scenes, forbidden || FORBIDDEN_DEFAULT);
+  if (blocked) return blocked;
 
   if (!Array.isArray(scenes) || !scenes.length) {
     return { score: 0, issues: [{ level: 'error', id: 'empty', msg: '没有分镜', fix: '至少给 2 个场景' }], passed, summary: '空' };
@@ -250,4 +282,4 @@ function review(scenes, { platform = 'douyin', totalSeconds = null } = {}) {
   return { score, issues, passed, summary, total_seconds: Number(total.toFixed(1)), platform };
 }
 
-module.exports = { search, list, review, CATS, KB };
+module.exports = { search, list, review, checkForbidden, FORBIDDEN_DEFAULT, CATS, KB };

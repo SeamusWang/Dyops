@@ -249,6 +249,54 @@ function loginInfo() {
   return loginJob || { status: 'idle' };
 }
 
+/* ────────────────── 模型清单 ────────────────── */
+
+function modelsPayload() {
+  const cfgmod = require('./config');
+  const secrets = require('./secrets');
+  const cfg = cfgmod.exists() ? cfgmod.load().config : null;
+  if (!cfg) return { ok: false, error: '还没有 config.yaml' };
+
+  const hasKey = (n) => {
+    try {
+      return secrets.has(n);
+    } catch {
+      return false;
+    }
+  };
+
+  return {
+    ok: true,
+    llm: {
+      allow: cfg.models.llm.allow || [],
+      default: cfg.models.llm.default || null,
+      fallback: cfg.models.llm.fallback || [],
+      note: 'dyops 自己不调 LLM，这份清单只声明"我允许用哪些"。',
+    },
+    tts: {
+      provider: (cfg.models.tts && cfg.models.tts.provider) || 'auto',
+      voice: (cfg.models.tts && cfg.models.tts.voice) || null,
+      available: [
+        { id: 'dashscope', name: 'qwen3-tts-flash', ready: hasKey('dashscope'), need: 'secrets set dashscope' },
+        { id: 'openai', name: 'gpt-4o-mini-tts', ready: hasKey('openai'), need: 'secrets set openai' },
+        { id: 'edge', name: 'edge-tts（本地，需 Python）', ready: true, need: 'pip install edge-tts' },
+      ],
+    },
+    image: {
+      allow: (cfg.models.image && cfg.models.image.allow) || [],
+      default: (cfg.models.image && cfg.models.image.default) || null,
+      ready: !!(cfg.models.image && cfg.models.image.default) && (hasKey('openai') || hasKey('dashscope')),
+    },
+    video_gen: {
+      allow: (cfg.models.video_gen && cfg.models.video_gen.allow) || [],
+      default: (cfg.models.video_gen && cfg.models.video_gen.default) || null,
+      ready: !!(cfg.models.video_gen && cfg.models.video_gen.default) && (hasKey('dashscope') || hasKey('openai')),
+      note: '没有配置视频模型时，创作会自动回退到 HTML/CSS 渲染。',
+    },
+    creation: cfg.creation || {},
+  };
+}
+
 /* ────────────────── 配置读写（看板可改的设置） ────────────────── */
 
 /** 看板能改的白名单字段；改别的走 CLI */
@@ -271,6 +319,12 @@ const EDITABLE = [
   'strategy.explore_ratio',
   'quota.publish_per_day',
   'quota.render_per_day',
+  'creation.mode',
+  'creation.allow_remix',
+  'creation.max_seconds',
+  'models.tts.provider',
+  'models.image.default',
+  'models.video_gen.default',
 ];
 
 function getByPath(obj, key) {
@@ -572,6 +626,10 @@ function start({ port = null, open = true, quiet = false } = {}) {
         const body = await readBody(req);
         const r = saveConfigPatch(body);
         return json(res, r.ok ? 200 : 400, r);
+      }
+
+      if (req.method === 'GET' && route === '/api/models') {
+        return json(res, 200, modelsPayload());
       }
 
       if (req.method === 'GET' && route === '/api/costs') {

@@ -490,6 +490,19 @@ const TOOLS = [
       const gate = state.guard();
       if (gate.blocked) return blocked(gate);
 
+      // 内容红线：在花任何 token / 机器时间之前先拦
+      const preCfg = loadCfg();
+      const blockedTopic = require('../craft').checkForbidden(
+        args.scenes || [],
+        (preCfg.creation && preCfg.creation.forbidden_topics) || undefined
+      );
+      if (blockedTopic) {
+        return env(
+          { code: 'FORBIDDEN_TOPIC', error: blockedTopic.issues[0].msg, fix: blockedTopic.issues[0].fix },
+          { ok: false }
+        );
+      }
+
       const cfg = loadCfg();
       const used = store.usageToday();
       if (used.render >= cfg.quota.render_per_day) {

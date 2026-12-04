@@ -56,6 +56,17 @@ const DEFAULTS = {
     categories: { llm: 8, video_gen: 10, tts: 1, image: 1 },
     on_exceed: 'downgrade',
   },
+  creation: {
+    // html    = 用 HTML/CSS 排版渲染（本地、可复现、零边际成本）
+    // video   = 调视频模型出片段（贵、慢，画面更强）
+    // auto    = 有可用视频模型就用，没有自动退回 html
+    mode: 'auto',
+    // 允许二创：拿已有素材重新剪
+    allow_remix: true,
+    // 内容红线：命中直接拒绝创作，不给「优化一下」的空间
+    forbidden_topics: ['政治', '国家领导人', '党政机关', '国旗国徽', '民族宗教', '涉政事件', '军事冲突', '领土争议'],
+    max_seconds: 60,
+  },
   schedule: {
     mode: 'window',
     count_per_day: 2,

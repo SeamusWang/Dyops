@@ -188,6 +188,7 @@
       <button data-page="strategy"><span>◈</span><span class="t">策略</span></button>
       <button data-page="cost"><span>¥</span><span class="t">成本</span></button>
       <button data-page="accounts"><span>◎</span><span class="t">账号</span></button>
+      <button data-page="settings"><span>⚙</span><span class="t">设置</span></button>
       <button data-page="logs"><span>≡</span><span class="t">日志</span></button>
     </div>
     <div class="side-foot">
@@ -206,11 +207,7 @@
     <div class="topbar">
       <h1 id="pageTitle">概览</h1>
       <span class="help">?<span class="tip" id="pageHelpText"></span></span>
-      <select id="scaleSel" style="margin-left:auto;font:inherit;font-size:.8rem;padding:.3rem .45rem;border:1px solid var(--line);border-radius:7px;background:#fff">
-        <option value="1">小</option><option value="1.08" selected>标准</option>
-        <option value="1.18">大</option><option value="1.32">特大</option>
-      </select>
-      <button class="btn" onclick="refreshCurrent()">刷新</button>
+      <button class="btn" onclick="refreshCurrent()" style="margin-left:auto">刷新</button>
       <span class="meta" id="updated"></span>
     </div>
 
@@ -258,7 +255,12 @@
           <span class="right" id="approvalNote"></span></h3>
         <div class="sel" id="sel-approval"></div>
       </div>
-      <div class="card"><h3>待审队列<span class="right" id="pendingCount"></span></h3><div id="reviewBody"><div class="empty">暂无待审</div></div></div>
+      <div class="card"><h3>待审队列<span class="right" id="pendingCount"></span></h3>
+        <div style="display:flex;gap:.5rem;margin-bottom:.6rem">
+          <input type="text" id="reviewSearch" placeholder="搜索编号 / 分类 / 平台…" oninput="loadReview()"
+            style="flex:1;font:inherit;font-size:.86rem;padding:.38rem .6rem;border:1px solid var(--line);border-radius:8px;background:#fff">
+        </div>
+        <div id="reviewBody"><div class="empty">暂无待审</div></div></div>
     </section>
 
     <!-- 已发布 -->
@@ -339,9 +341,9 @@
           <div class="hint" id="nicheHint"></div>
         </div>
         <div class="frow" style="align-items:end">
-          <div class="field" style="margin:0">
+          <div class="field">
             <label>新增赛道</label>
-            <input type="text" id="nicheInput" placeholder="输入新赛道，例如「跨境选品」">
+            <input type="text" id="nicheInput" placeholder="输入新赛道，例如「跨境选品」" oninput="renderNichePool()">
           </div>
           <div style="display:flex;gap:.45rem">
             <button class="btn" onclick="addNicheText()">新增</button>
@@ -385,6 +387,45 @@
         <div id="accountsBody"><div class="empty">—</div></div></div>
     </section>
 
+    <section class="page" id="pg-settings">
+      <div class="card" style="margin-bottom:.85rem">
+        <h3>界面</h3>
+        <div class="field"><label>缩放</label><div class="sel" id="sel-scale"></div>
+          <div class="hint">只影响你自己的浏览器，不影响别人。</div></div>
+      </div>
+
+      <div class="card" style="margin-bottom:.85rem">
+        <h3>创作方式<span class="help">?<span class="tip">HTML：本地排版渲染，可复现、零边际成本。视频模型：调外部模型出片段，画面更强但慢且花钱。自动：有可用的视频模型就用，没有自动退回 HTML。</span></span></h3>
+        <div class="field"><label>模式</label><div class="sel" id="sel-create-mode"></div></div>
+        <div class="field"><label>允许二创</label><div class="sel" id="sel-remix"></div>
+          <div class="hint">开启后可以拿已有素材重新剪辑；关闭则只能从零生成。</div></div>
+        <div class="field"><label>单条最长时长（秒）</label>
+          <div class="num"><button onclick="stepNum('f-maxsec',-5)">−</button><input id="f-maxsec" type="text" inputmode="numeric" value="60"><button onclick="stepNum('f-maxsec',5)">＋</button></div>
+        </div>
+        <button class="btn primary" onclick="saveCreation()">保存创作设置</button>
+      </div>
+
+      <div class="card" style="margin-bottom:.85rem">
+        <h3>内容红线<span class="help">?<span class="tip">命中这些词的脚本，评审器直接判死，不会进入渲染。不要试图改写规避。</span></span></h3>
+        <div id="forbiddenList" class="chips"></div>
+        <div class="hint">政治、国家、涉政事件、军事冲突一律不做。这是硬规则，不可关闭。</div>
+      </div>
+
+      <div class="card" style="margin-bottom:.85rem">
+        <h3>模型管理</h3>
+        <div id="modelsBody"><div class="empty">加载中…</div></div>
+      </div>
+
+      <div class="card">
+        <h3>数据与恢复</h3>
+        <div class="hint" style="line-height:1.8">
+          备份：命令行跑 <code>start.cmd backup</code>（配置/密钥/登录态/制片单）。<br>
+          恢复：把备份目录里的内容拷回 <code>~/.dyops</code>。<br>
+          看板地址写在 <code>~/.dyops/web.json</code>，端口每次启动可能不同。
+        </div>
+      </div>
+    </section>
+
     <section class="page" id="pg-logs">
       <div class="card"><h3>最近运行</h3><div id="logsBody"><div class="empty">—</div></div></div>
     </section>
@@ -414,6 +455,7 @@ const PAGE_HELP={
   strategy:'赛道与探索比例决定选题方向；硬配额是安全阀。',
   cost:'本地零成本；这里记 TTS 字符和模型 token。',
   accounts:'平台登录态维护。',
+  settings:'界面缩放、创作方式、模型管理、内容红线。',
   logs:'最近运行记录。'
 };
 const PLATFORMS=[['kuaishou','快手'],['douyin','抖音'],['bilibili','B站'],['weibo','微博'],['xiaohongshu','小红书']];
@@ -472,16 +514,11 @@ function closeModal(v){ $('mask').classList.remove('on'); $('mBody').innerHTML='
   const vd=$('mBody').querySelector('video'); if(vd){vd.pause();vd.src='';} if(_res){_res(v);_res=null;} }
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2000);}
 
-/* ── 缩放 ── */
-const savedScale=localStorage.getItem('dyops-scale')||'1.08';
-document.documentElement.style.setProperty('--scale',savedScale);
-$('scaleSel').value=savedScale;
-$('scaleSel').onchange=e=>{localStorage.setItem('dyops-scale',e.target.value);
-  document.documentElement.style.setProperty('--scale',e.target.value);
-  setTimeout(()=>Object.values(charts).forEach(c=>c.resize()),100);};
+/* ── 缩放：启动时套用上次的选择（选择器在设置页） ── */
+document.documentElement.style.setProperty('--scale', localStorage.getItem('dyops-scale')||'1.08');
 
 /* ── 路由 ── */
-const TITLES={overview:'概览',analytics:'数据分析',review:'待审',published:'已发布',schedule:'调度',strategy:'策略',cost:'成本',accounts:'账号',logs:'日志'};
+const TITLES={overview:'概览',analytics:'数据分析',review:'待审',published:'已发布',schedule:'调度',strategy:'策略',cost:'成本',accounts:'账号',settings:'设置',logs:'日志'};
 let curPage='overview',curRange='7d',curPlatform='all';
 document.querySelectorAll('#nav button').forEach(b=>{
   b.onclick=()=>{
@@ -497,7 +534,8 @@ document.querySelectorAll('#nav button').forEach(b=>{
 $('pageHelpText').textContent=PAGE_HELP.overview;
 function refreshCurrent(){
   ({overview:loadOverview,analytics:loadAnalytics,review:loadReview,published:loadPublished,
-    schedule:loadSchedule,strategy:loadStrategy,cost:loadCost,accounts:loadAccounts,logs:loadRuns}[curPage]||(()=>{}))();
+    schedule:loadSchedule,strategy:loadStrategy,cost:loadCost,accounts:loadAccounts,
+    settings:loadSettings,logs:loadRuns}[curPage]||(()=>{}))();
   $('updated').textContent='更新于 '+new Date().toLocaleTimeString('zh-CN');
 }
 
@@ -608,7 +646,9 @@ async function loadReview(){
   initApprovalSel(approval);
   $('approvalNote').textContent=approval==='auto'?'当前：渲染完直接发':'当前：需要你批准';
   const orders=d.items||[];
-  const pending=orders.filter(o=>o.stage==='rendered'&&o.approval!=='approved'&&o.approval!=='rejected');
+  const q=($('reviewSearch')?.value||'').trim().toLowerCase();
+  const pending=orders.filter(o=>o.stage==='rendered'&&o.approval!=='approved'&&o.approval!=='rejected')
+    .filter(o=>!q||`${o.id} ${o.niche||''} ${o.platform||''}`.toLowerCase().includes(q));
   $('pendingCount').textContent=pending.length?pending.length+' 条':'';
   $('reviewBody').innerHTML=pending.length?`<table><thead><tr>
       <th style="width:5rem">预览</th><th>编号 / 分类</th><th style="width:4.5rem">时长</th><th style="width:8rem;text-align:right">操作</th>
@@ -661,10 +701,38 @@ let pubMode='random', pubPlatforms=['kuaishou'], groups=[['kuaishou']];
 
 function timeSelHtml(id,val){
   const [h,m]=(val||'00:00').split(':');
-  return `<select id="${id}-h" style="font:inherit;font-size:.85rem;padding:.32rem .3rem;border:1px solid var(--line);border-radius:7px;background:#fff">${HOURS.map(x=>`<option ${x===h?'selected':''}>${x}</option>`).join('')}</select>
-          <span style="color:var(--faint)">:</span>
-          <select id="${id}-m" style="font:inherit;font-size:.85rem;padding:.32rem .3rem;border:1px solid var(--line);border-radius:7px;background:#fff">${MINS.map(x=>`<option ${x===m?'selected':''}>${x}</option>`).join('')}</select>`;
+  return `<button type="button" class="tp" id="${id}" data-h="${h}" data-m="${m}"
+    style="font:inherit;font-size:.86rem;padding:.34rem .6rem;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;color:var(--text);min-width:4.6rem">
+    ${h}:${m} <span style="color:var(--faint)">▾</span></button>`;
 }
+/* 时间选择弹层：小时 + 分钟两列，点一下就选好 */
+let tpEl=null;
+function openTimePicker(btn,onPick){
+  closeTimePicker();
+  const h=btn.dataset.h,m=btn.dataset.m;
+  const panel=document.createElement('div');
+  panel.className='tp-panel';
+  panel.style.cssText='position:fixed;z-index:80;background:#fff;border:1px solid var(--line);border-radius:10px;'+
+    'box-shadow:0 16px 36px -14px rgba(16,24,40,.35);padding:.4rem;display:flex;gap:.3rem';
+  const col=(items,cur,cls)=>`<div style="max-height:13rem;overflow:auto;display:flex;flex-direction:column;gap:2px">${
+    items.map(v=>`<button type="button" data-v="${v}" class="${cls} ${v===cur?'on':''}"
+      style="font:inherit;font-size:.84rem;padding:.28rem .7rem;border:none;border-radius:6px;cursor:pointer;text-align:center;
+      background:${v===cur?'var(--accent-soft)':'transparent'};color:${v===cur?'var(--accent)':'var(--text)'}">${v}</button>`).join('')}</div>`;
+  panel.innerHTML=col(HOURS,h,'tp-h')+col(MINS,m,'tp-m');
+  document.body.appendChild(panel);
+  const r=btn.getBoundingClientRect();
+  panel.style.left=Math.min(r.left, window.innerWidth-160)+'px';
+  panel.style.top=(r.bottom+4)+'px';
+  panel.querySelectorAll('.tp-h').forEach(b=>b.onclick=()=>{ btn.dataset.h=b.dataset.v; finish(); });
+  panel.querySelectorAll('.tp-m').forEach(b=>b.onclick=()=>{ btn.dataset.m=b.dataset.v; finish(); });
+  function finish(){
+    btn.innerHTML=`${btn.dataset.h}:${btn.dataset.m} <span style="color:var(--faint)">▾</span>`;
+    closeTimePicker(); onPick(btn.dataset.h+':'+btn.dataset.m);
+  }
+  tpEl=panel;
+  setTimeout(()=>document.addEventListener('click',closeTimePicker,{once:true}),0);
+}
+function closeTimePicker(){ if(tpEl){ tpEl.remove(); tpEl=null; } }
 function renderWindows(){
   $('windowList').innerHTML=windows.map((w,i)=>`
     <div style="display:flex;align-items:center;gap:.4rem;margin-bottom:.45rem;flex-wrap:wrap">
@@ -673,8 +741,13 @@ function renderWindows(){
       <button class="btn tiny ghost" onclick="removeWindow(${i})" style="margin-left:auto">删除</button>
     </div>`).join('');
   windows.forEach((w,i)=>{
-    const read=()=>{windows[i]=[$(`ws${i}-h`).value+':'+$(`ws${i}-m`).value, $(`we${i}-h`).value+':'+$(`we${i}-m`).value]; updatePreviews();};
-    [`ws${i}-h`,`ws${i}-m`,`we${i}-h`,`we${i}-m`].forEach(id=>{ const el=$(id); if(el) el.onchange=read; });
+    const bind=()=>{
+      const s=$(`ws${i}`), e=$(`we${i}`);
+      if(!s||!e) return;
+      s.onclick=ev=>{ev.stopPropagation();openTimePicker(s,v=>{windows[i][0]=v;updatePreviews();});};
+      e.onclick=ev=>{ev.stopPropagation();openTimePicker(e,v=>{windows[i][1]=v;updatePreviews();});};
+    };
+    bind();
   });
   updatePreviews();
 }
@@ -804,9 +877,11 @@ function renderNiches(){
   $('nicheInput').disabled=disabled;
 }
 function renderNichePool(){
-  $('nichePoolChips').innerHTML=NICHES_POOL.filter(n=>!niches.includes(n)).map(n=>
-    `<span class="chip muted" style="cursor:pointer" onclick="addNiche('${esc(n)}')">＋ ${esc(n)}</span>`).join('')
-    ||'<span class="sub">推荐里的都加过了</span>';
+  const q=(($('nicheInput')?.value||'').trim()).toLowerCase();
+  const list=NICHES_POOL.filter(n=>!niches.includes(n)).filter(n=>!q||n.toLowerCase().includes(q));
+  $('nichePoolChips').innerHTML=list.length
+    ? list.map(n=>`<span class="chip muted" style="cursor:pointer" onclick="addNiche('${esc(n)}')">＋ ${esc(n)}</span>`).join('')
+    : `<span class="sub">${q?'没有匹配的推荐':'推荐里的都加过了'}——直接点「新增」也能加自定义赛道</span>`;
 }
 function togglePool(){ const el=$('nichePool'); el.style.display=el.style.display==='none'?'':'none'; }
 function addNiche(n){
@@ -869,6 +944,52 @@ async function loadCost(){
       <td class="n">${m.tokens.toLocaleString('zh-CN')}</td><td class="n">${m.chars.toLocaleString('zh-CN')}</td>
       <td class="n">¥${m.cost.toFixed(3)}</td></tr>`).join('')}</tbody></table>`
     :'<div class="empty">还没有成本记录</div>';
+}
+
+/* ── 设置 ── */
+let createMode='auto', allowRemix=true;
+function initSettingsSel(){
+  sel('sel-scale',[['1','小'],['1.08','标准'],['1.18','大'],['1.32','特大']],
+    localStorage.getItem('dyops-scale')||'1.08',v=>{
+      localStorage.setItem('dyops-scale',v);
+      document.documentElement.style.setProperty('--scale',v);
+      setTimeout(()=>Object.values(charts).forEach(c=>c.resize()),100);
+    });
+  sel('sel-create-mode',[['html','HTML 排版渲染（本地、零成本）'],['video','视频模型生成'],['auto','自动（有模型就用）']],
+    createMode,v=>{createMode=v;});
+  sel('sel-remix',[['yes','允许二创'],['no','只从零生成']],allowRemix?'yes':'no',v=>{allowRemix=v==='yes';});
+}
+async function loadSettings(){
+  let m; try{ m=await (await fetch('/api/models')).json(); }catch(e){ return; }
+  if(!m.ok){ $('modelsBody').innerHTML='<div class="empty">还没有 config.yaml</div>'; return; }
+  createMode=(m.creation&&m.creation.mode)||'auto';
+  allowRemix=m.creation?m.creation.allow_remix!==false:true;
+  initSettingsSel();
+  $('f-maxsec').value=(m.creation&&m.creation.max_seconds)||60;
+  $('forbiddenList').innerHTML=(m.creation&&m.creation.forbidden_topics||[]).map(w=>`<span class="chip muted">${esc(w)}</span>`).join('');
+
+  const badge=r=>r?'<span class="tag ok">可用</span>':'<span class="tag bad">未配置</span>';
+  const row=(name,right)=>`<div class="row"><label>${name}</label><span>${right}</span></div>`;
+  $('modelsBody').innerHTML=
+    `<div style="font-weight:650;margin:.2rem 0 .5rem">语言模型（agent 侧）</div>`
+    + row('白名单', (m.llm.allow&&m.llm.allow.length)?m.llm.allow.map(x=>`<span class="chip">${esc(x)}</span>`).join(' '):'<span class="sub">未配置</span>')
+    + `<div class="hint" style="margin-bottom:.9rem">${esc(m.llm.note)}</div>`
+    + `<div style="font-weight:650;margin:.2rem 0 .5rem">配音 TTS</div>`
+    + m.tts.available.map(a=>row(a.name+(a.id===m.tts.provider?'（当前）':''), badge(a.ready)+(a.ready?'':` <span class="sub">${esc(a.need)}</span>`))).join('')
+    + `<div class="hint" style="margin-bottom:.9rem">当前音色：${esc(m.tts.voice||'默认')}</div>`
+    + `<div style="font-weight:650;margin:.2rem 0 .5rem">图像模型</div>`
+    + row(m.image.default||'未指定', badge(m.image.ready))
+    + `<div class="hint" style="margin-bottom:.9rem">用于封面/配图；空表示禁用。</div>`
+    + `<div style="font-weight:650;margin:.2rem 0 .5rem">视频模型</div>`
+    + row(m.video_gen.default||'未指定', badge(m.video_gen.ready))
+    + `<div class="hint">${esc(m.video_gen.note)}</div>`;
+}
+async function saveCreation(){
+  await saveConfig({
+    'creation.mode':createMode,
+    'creation.allow_remix':!!allowRemix,
+    'creation.max_seconds':Math.round(numVal('f-maxsec')),
+  },'创作设置已保存');
 }
 
 /* ── 账号 ── */
