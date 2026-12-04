@@ -135,8 +135,8 @@ function pendingAnalysis({ niche, limit = 12, maxAgeH = 48 }) {
 
 /* ────────────────────── 用量与预算 ────────────────────── */
 
-function logUsage({ kind, cost_cny = 0, model, meta = {} }) {
-  appendJsonl(FILES.usage(), { at: nowIso(), kind, cost_cny, model, ...meta });
+function logUsage({ kind, cost_cny = 0, model, tokens = 0, chars = 0, meta = {} }) {
+  appendJsonl(FILES.usage(), { at: nowIso(), kind, cost_cny, model, tokens, chars, ...meta });
 }
 
 function usageToday() {

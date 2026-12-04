@@ -36,6 +36,187 @@ function text(res, code, body, type = 'text/plain; charset=utf-8') {
 }
 
 /** 汇总看板要的数据 */
+/* ────────────────── 成本记录 ────────────────── */
+
+/** 从 usage.jsonl 聚合：按天 / 按模型 / 合计 */
+function costPayload(days = 30) {
+  const file = p('usage.jsonl');
+  const byDay = {};
+  const byModel = {};
+  let totalCost = 0;
+  let totalTokens = 0;
+  let totalChars = 0;
+  let calls = 0;
+
+  const since = Date.now() - days * 86400000;
+  if (fs.existsSync(file)) {
+    for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+      if (!line.trim()) continue;
+      let e;
+      try {
+        e = JSON.parse(line);
+      } catch {
+        continue;
+      }
+      const t = Date.parse(e.at || '');
+      if (!Number.isFinite(t) || t < since) continue;
+      const d = String(e.at).slice(0, 10);
+      const cost = Number(e.cost_cny) || 0;
+      const tokens = Number(e.tokens) || 0;
+      const chars = Number(e.chars) || 0;
+      const model = e.model || e.provider || e.kind || 'local';
+
+      byDay[d] = byDay[d] || { date: d, cost: 0, tokens: 0, chars: 0, calls: 0 };
+      byDay[d].cost += cost;
+      byDay[d].tokens += tokens;
+      byDay[d].chars += chars;
+      byDay[d].calls += 1;
+
+      byModel[model] = byModel[model] || { model, cost: 0, tokens: 0, chars: 0, calls: 0 };
+      byModel[model].cost += cost;
+      byModel[model].tokens += tokens;
+      byModel[model].chars += chars;
+      byModel[model].calls += 1;
+
+      totalCost += cost;
+      totalTokens += tokens;
+      totalChars += chars;
+      calls += 1;
+    }
+  }
+
+  const series = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
+    series.push(byDay[d] || { date: d, cost: 0, tokens: 0, chars: 0, calls: 0 });
+  }
+
+  return {
+    days,
+    series,
+    models: Object.values(byModel).sort((a, b) => b.cost - a.cost),
+    totals: { cost: Number(totalCost.toFixed(4)), tokens: totalTokens, chars: totalChars, calls },
+  };
+}
+
+/* ────────────────── 已发布记录 ────────────────── */
+
+function publishedPayload() {
+  const media = require('./media');
+  const store = require('./store');
+  const orders = store.listOrders() || [];
+  const orderById = {};
+  for (const o of orders) orderById[o.id] = o;
+
+  return media
+    .list({ status: 'published' })
+    .map((m) => {
+      const o = orderById[m.id] || orderById[(m.published && m.published.order) || ''] || null;
+      return {
+        id: m.id,
+        platform: (m.published && m.published.platform) || (o && o.platform) || '—',
+        at: (m.published && m.published.at) || m.createdAt,
+        duration: m.duration,
+        size: m.sizeHuman,
+        niche: (o && (o.niche || (o.brief && o.brief.niche))) || '—',
+        title: (o && (o.title || o.topic)) || '—',
+        url: (m.published && m.published.url) || null,
+      };
+    })
+    .sort((a, b) => String(b.at).localeCompare(String(a.at)));
+}
+
+/* ────────────────── 平台数据（账号级） ────────────────── */
+
+/**
+ * 读 works.jsonl（数据回收写入）。没有文件就返回空 + 说明。
+ * 结构：{platform, account, works:[{id,title,published_at,views,likes,comments,shares,
+ *         followers_delta, avg_watch_s, bounce_2s, complete_5s, ctr}]}
+ */
+function platformStats({ platform = 'all', range = '7d' } = {}) {
+  const file = p('works.jsonl');
+  if (!fs.existsSync(file)) {
+    return { available: false, platform, reason: '还没有数据回收记录（works.jsonl 不存在）', accounts: [], works: [] };
+  }
+  const days = rangeDays(range);
+  const since = Date.now() - days * 86400000;
+  const works = [];
+  let account = null;
+
+  for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+    if (!line.trim()) continue;
+    let r;
+    try {
+      r = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (r.kind === 'account') {
+      if (platform === 'all' || r.platform === platform) account = r;
+      continue;
+    }
+    if (!r.published_at) continue;
+    const t = Date.parse(r.published_at);
+    if (!Number.isFinite(t) || t < since) continue;
+    if (platform !== 'all' && r.platform !== platform) continue;
+    works.push(r);
+  }
+
+  const sum = (k) => works.reduce((a, b) => a + (Number(b[k]) || 0), 0);
+  const avg = (k) => {
+    const v = works.map((w) => Number(w[k])).filter((n) => Number.isFinite(n));
+    return v.length ? Number((v.reduce((a, b) => a + b, 0) / v.length).toFixed(2)) : null;
+  };
+
+  return {
+    available: works.length > 0,
+    platform,
+    range,
+    account,
+    works: works.slice(0, 100),
+    totals: {
+      works: works.length,
+      views: sum('views'),
+      likes: sum('likes'),
+      comments: sum('comments'),
+      shares: sum('shares'),
+      followers_delta: sum('followers_delta'),
+      avg_watch_s: avg('avg_watch_s'),
+      bounce_2s: avg('bounce_2s'),
+      complete_5s: avg('complete_5s'),
+      ctr: avg('ctr'),
+    },
+  };
+}
+
+/* ────────────────── 登录维护 ────────────────── */
+
+let loginJob = null;
+
+function loginStart(platform) {
+  if (loginJob && loginJob.platform === platform && loginJob.status === 'running') {
+    return { ok: true, status: 'running', platform };
+  }
+  const { spawn } = require('child_process');
+  const entry = path.join(PROJECT_ROOT, 'bin', 'dyops.js');
+  const child = spawn(process.execPath, [entry, 'login', '--platform', platform], {
+    detached: true,
+    stdio: 'ignore',
+    env: process.env,
+  });
+  child.unref();
+  loginJob = { platform, status: 'running', pid: child.pid, started_at: nowIso() };
+  // 60 秒后回到 idle（真正的结果由 login.json 体现）
+  setTimeout(() => {
+    if (loginJob && loginJob.pid === child.pid) loginJob.status = 'finished';
+  }, 60000);
+  return { ok: true, status: 'running', platform, pid: child.pid };
+}
+
+function loginInfo() {
+  return loginJob || { status: 'idle' };
+}
+
 /* ────────────────── 配置读写（看板可改的设置） ────────────────── */
 
 /** 看板能改的白名单字段；改别的走 CLI */
@@ -287,6 +468,8 @@ function statusPayload() {
       running: !!pid,
       pid: pid || null,
       next_run_at: info.next_run_at || null,
+      next_publish_at: info.next_publish_at || info.next_run_at || null,
+      next_production_at: info.next_production_at || null,
       last_run_at: info.last_run_at || null,
       last_result: info.last_result || null,
       cycles: info.cycles || 0,
@@ -339,6 +522,35 @@ function start({ port = null, open = true, quiet = false } = {}) {
         const body = await readBody(req);
         const r = saveConfigPatch(body);
         return json(res, r.ok ? 200 : 400, r);
+      }
+
+      if (req.method === 'GET' && route === '/api/costs') {
+        return json(res, 200, costPayload(Number(url.searchParams.get('days') || 30)));
+      }
+
+      if (req.method === 'GET' && route === '/api/published') {
+        return json(res, 200, { items: publishedPayload() });
+      }
+
+      if (req.method === 'GET' && route === '/api/platform-stats') {
+        return json(
+          res,
+          200,
+          platformStats({
+            platform: url.searchParams.get('platform') || 'all',
+            range: url.searchParams.get('range') || '7d',
+          })
+        );
+      }
+
+      if (req.method === 'GET' && route === '/api/login') {
+        return json(res, 200, loginInfo());
+      }
+
+      if (req.method === 'POST' && route === '/api/login') {
+        const body = await readBody(req);
+        if (!body.platform) return json(res, 400, { ok: false, error: '缺少 platform' });
+        return json(res, 200, loginStart(body.platform));
       }
 
       if (req.method === 'GET' && route === '/api/stats') {

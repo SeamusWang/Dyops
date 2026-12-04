@@ -7,150 +7,181 @@
 <script src="/echarts.min.js"></script>
 <style>
   :root{
-    --bg:#f5f6f8; --card:#fff; --line:#e6e8ec; --line-soft:#f0f2f5;
-    --text:#1f2328; --dim:#6b7280; --faint:#9aa1ac;
-    --accent:#4f6b8a; --accent-soft:#eef2f6; --accent-line:#d7e0e9;
-    --green:#4f8f6b; --green-soft:#eaf3ee;
-    --amber:#b8843f; --amber-soft:#faf3e7;
-    --red:#b95f57; --red-soft:#fbeeec;
-    --radius:14px;
+    --scale:1.08;
+    --bg:#f4f5f7; --card:#fff; --line:#e3e6ea; --line-soft:#eef0f3;
+    --text:#14181d; --dim:#4b5563; --faint:#6b7280;
+    --accent:#3f5f85; --accent-soft:#ecf1f6; --accent-line:#cfdae6;
+    --green:#3d7d5c; --green-soft:#e9f4ee;
+    --amber:#9a6d2c; --amber-soft:#f9f2e4;
+    --red:#a8514a; --red-soft:#fbeceb;
+    --r:12px;
   }
   *{box-sizing:border-box}
+  html{font-size:calc(14px * var(--scale))}
   body{margin:0;background:var(--bg);color:var(--text);
-       font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
-
+       font:1rem/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+       -webkit-font-smoothing:antialiased;font-weight:450}
   .app{display:flex;min-height:100vh}
-  aside{width:212px;flex:0 0 212px;background:#fff;border-right:1px solid var(--line);padding:22px 14px;
-        display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
-  .brand{font-size:17px;font-weight:650;letter-spacing:-.2px;padding:0 10px 18px}
-  .nav{display:flex;flex-direction:column;gap:2px}
-  .nav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;font-size:13.5px;
-              padding:9px 12px;border:none;background:none;color:var(--dim);border-radius:9px;cursor:pointer;transition:.14s}
+
+  aside{width:13.6rem;flex:0 0 13.6rem;background:#fff;border-right:1px solid var(--line);
+        padding:1.4rem .9rem;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+  .brand{font-size:1.22rem;font-weight:700;letter-spacing:-.01em;padding:0 .6rem .2rem}
+  .brand small{display:block;font-size:.72rem;font-weight:500;color:var(--faint);margin-top:.15rem;letter-spacing:0}
+  .nav{display:flex;flex-direction:column;gap:.12rem;margin-top:1.1rem}
+  .nav button{display:flex;align-items:center;gap:.55rem;width:100%;text-align:left;font:inherit;
+              font-size:.95rem;font-weight:500;padding:.55rem .65rem;border:none;background:none;color:var(--dim);
+              border-radius:8px;cursor:pointer;transition:.13s}
   .nav button:hover{background:var(--line-soft);color:var(--text)}
-  .nav button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
-  .nav .ico{width:16px;text-align:center;opacity:.8}
-  .side-foot{margin-top:auto;border-top:1px solid var(--line-soft);padding-top:14px}
-  .state-pill{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:10px;font-size:13px;font-weight:600}
-  .state-pill i{width:8px;height:8px;border-radius:99px;display:inline-block}
+  .nav button.on{background:var(--accent-soft);color:var(--accent);font-weight:650}
+  .side-foot{margin-top:auto;border-top:1px solid var(--line-soft);padding-top:.9rem}
+  .state-pill{display:flex;align-items:center;gap:.45rem;padding:.5rem .65rem;border-radius:9px;
+              font-size:.9rem;font-weight:650}
+  .state-pill i{width:.5rem;height:.5rem;border-radius:99px;flex:none}
   .state-pill.running{background:var(--green-soft);color:var(--green)} .state-pill.running i{background:var(--green)}
   .state-pill.paused{background:var(--amber-soft);color:var(--amber)} .state-pill.paused i{background:var(--amber)}
   .state-pill.stopped{background:var(--line-soft);color:var(--dim)} .state-pill.stopped i{background:var(--faint)}
-  .side-btns{display:flex;gap:6px;margin-top:10px}
-  .side-btns button{flex:1;font:inherit;font-size:12.5px;padding:7px 0;border-radius:8px;border:1px solid var(--line);
-                    background:#fff;cursor:pointer;color:var(--text)}
-  .side-btns button:hover{border-color:var(--accent-line);background:var(--accent-soft)}
-  .side-btns button.danger{color:var(--red);border-color:#f0dcd9;background:var(--red-soft)}
-  .daemon-mini{margin-top:12px;font-size:11.5px;color:var(--faint);line-height:1.5;padding:0 12px}
+  .side-btns{display:flex;gap:.3rem;margin-top:.5rem}
+  .side-btns button{flex:1;font:inherit;font-size:.82rem;font-weight:500;padding:.4rem 0;border-radius:7px;
+                    border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--text)}
+  .side-btns button:hover{background:var(--accent-soft);border-color:var(--accent-line)}
+  .side-btns button.danger{color:var(--red);border-color:#eddad8;background:var(--red-soft)}
+  .daemon-mini{margin-top:.6rem;font-size:.76rem;color:var(--faint);line-height:1.5;padding:0 .6rem;
+               overflow-wrap:anywhere}
 
-  main{flex:1;min-width:0;padding:28px 32px 60px;max-width:1180px}
-  .topbar{display:flex;align-items:center;gap:12px;margin-bottom:22px}
-  .topbar h1{font-size:19px;margin:0;font-weight:650;letter-spacing:-.2px}
-  .topbar .meta{margin-left:auto;font-size:12.5px;color:var(--faint)}
+  main{flex:1;min-width:0;padding:1.6rem 2rem 4rem;max-width:78rem}
+  .topbar{display:flex;align-items:center;gap:.7rem;margin-bottom:1.2rem;flex-wrap:wrap}
+  .topbar h1{font-size:1.28rem;margin:0;font-weight:700;letter-spacing:-.01em}
+  .topbar .meta{margin-left:auto;font-size:.8rem;color:var(--faint)}
+  .topbar .spacer{flex:1}
   .page{display:none} .page.on{display:block}
 
-  .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));margin-bottom:14px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;
-        box-shadow:0 1px 2px rgba(15,23,42,.03)}
-  .card h3{font-size:12px;color:var(--dim);margin:0 0 14px;font-weight:550;letter-spacing:.4px;text-transform:uppercase;
-           display:flex;align-items:center;gap:8px}
-  .card h3 .right{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:400;color:var(--faint);font-size:12px}
-  .kpi{font-size:28px;font-weight:650;letter-spacing:-.6px;line-height:1.15}
-  .kpi em{font-size:13px;font-weight:400;font-style:normal;color:var(--dim);margin-left:3px}
-  .sub{color:var(--dim);font-size:12.5px;margin-top:5px}
-  .chart{width:100%;height:240px}
-  .chart.sm{height:200px}
+  .grid{display:grid;gap:.9rem;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));margin-bottom:.9rem}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:1.05rem 1.15rem;
+        min-width:0;box-shadow:0 1px 2px rgba(16,24,40,.03)}
+  .card h3{font-size:.78rem;color:var(--dim);margin:0 0 .85rem;font-weight:650;letter-spacing:.04em;
+           text-transform:uppercase;display:flex;align-items:center;gap:.4rem;min-width:0}
+  .card h3 .right{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:450;color:var(--faint);
+                  font-size:.8rem;white-space:nowrap}
+  .kpi{font-size:1.72rem;font-weight:700;letter-spacing:-.02em;line-height:1.15;overflow-wrap:anywhere}
+  .kpi em{font-size:.8rem;font-weight:450;font-style:normal;color:var(--dim);margin-left:.2rem}
+  .sub{color:var(--dim);font-size:.82rem;margin-top:.3rem;overflow-wrap:anywhere}
+  .chart{width:100%;height:15.5rem}
+  .chart.sm{height:13rem}
 
-  button.btn{font:inherit;font-size:13.5px;padding:8px 16px;border-radius:9px;cursor:pointer;border:1px solid var(--line);
-             background:#fff;color:var(--text);transition:.14s}
+  button.btn{font:inherit;font-size:.9rem;font-weight:550;padding:.45rem .95rem;border-radius:8px;cursor:pointer;
+             border:1px solid var(--line);background:#fff;color:var(--text);transition:.13s;white-space:nowrap}
   button.btn:hover{border-color:var(--accent-line);background:var(--accent-soft)}
   button.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-  button.btn.primary:hover{filter:brightness(1.06)}
-  button.btn.danger{color:var(--red);border-color:#f0dcd9;background:var(--red-soft)}
-  button.btn.tiny{padding:5px 11px;font-size:12.5px;border-radius:7px}
+  button.btn.primary:hover{filter:brightness(1.08)}
+  button.btn.danger{color:var(--red);border-color:#eddad8;background:var(--red-soft)}
+  button.btn.tiny{padding:.28rem .6rem;font-size:.82rem;border-radius:6px}
+  button.btn.ghost{border-color:transparent;background:transparent;color:var(--dim)}
   button.btn:disabled{opacity:.45;cursor:not-allowed}
 
-  table{width:100%;border-collapse:collapse}
-  th,td{text-align:left;padding:10px 4px;font-size:13.5px;border-bottom:1px solid var(--line-soft)}
-  th{color:var(--dim);font-weight:500;font-size:12px}
+  table{width:100%;border-collapse:collapse;table-layout:fixed}
+  th,td{text-align:left;padding:.55rem .4rem;font-size:.9rem;border-bottom:1px solid var(--line-soft);
+        overflow-wrap:anywhere;vertical-align:middle}
+  th{color:var(--dim);font-weight:600;font-size:.78rem;letter-spacing:.02em}
   tbody tr:last-child td{border-bottom:none}
-  td.id{color:#4b5563;font-variant-numeric:tabular-nums;font-size:13px}
+  td.num{font-variant-numeric:tabular-nums}
 
-  .tag{font-size:11.5px;padding:2px 9px;border-radius:999px;display:inline-block;white-space:nowrap}
+  .tag{font-size:.74rem;padding:.1rem .5rem;border-radius:999px;display:inline-block;white-space:nowrap;font-weight:550}
   .tag.ok,.tag.published,.tag.approved{background:var(--green-soft);color:var(--green)}
   .tag.pending,.tag.unpublished{background:var(--amber-soft);color:var(--amber)}
   .tag.bad,.tag.rejected{background:var(--red-soft);color:var(--red)}
   .tag.unknown{background:var(--line-soft);color:var(--dim)}
 
-  .empty{padding:26px 4px;color:var(--dim);font-size:13.5px;text-align:center;line-height:1.8}
-  .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:7px}
-  .row label{color:var(--dim);font-size:13px}
-  .bar{height:5px;background:var(--line-soft);border-radius:99px;overflow:hidden;margin:5px 0 14px}
-  .bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .35s}
+  .empty{padding:1.6rem .2rem;color:var(--dim);font-size:.88rem;text-align:center;line-height:1.9}
+  .row{display:flex;justify-content:space-between;align-items:baseline;gap:.7rem;margin-bottom:.4rem}
+  .row label{color:var(--dim);font-size:.85rem}
+  .row span{font-variant-numeric:tabular-nums;font-size:.88rem}
+  .bar{height:5px;background:var(--line-soft);border-radius:99px;overflow:hidden;margin:.3rem 0 .8rem}
+  .bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
   .bar i.warn{background:var(--amber)} .bar i.full{background:var(--red)}
 
-  .field{margin-bottom:16px}
-  .field label{display:block;font-size:12.5px;color:var(--dim);margin-bottom:6px}
-  .field input[type=text],.field input[type=number],.field textarea,.field select{
-    width:100%;font:inherit;font-size:13.5px;padding:8px 11px;border:1px solid var(--line);border-radius:9px;
-    background:#fff;color:var(--text);outline:none;transition:.14s}
-  .field input:focus,.field textarea:focus,.field select:focus{border-color:var(--accent-line);box-shadow:0 0 0 3px var(--accent-soft)}
-  .field textarea{min-height:78px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12.5px}
-  .field .hint{font-size:12px;color:var(--faint);margin-top:5px;line-height:1.6}
-  .field-row{display:grid;gap:14px;grid-template-columns:1fr 1fr}
-  .seg{display:inline-flex;background:var(--line-soft);border-radius:9px;padding:3px;gap:2px}
-  .seg button{font:inherit;font-size:12.5px;padding:6px 14px;border:none;background:none;border-radius:7px;
-              cursor:pointer;color:var(--dim);transition:.14s}
-  .seg button.on{background:#fff;color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(15,23,42,.06)}
+  .field{margin-bottom:.9rem;min-width:0}
+  .field label{display:block;font-size:.82rem;color:var(--dim);margin-bottom:.35rem;font-weight:500}
+  .field select,.field input[type=number],.field input[type=text]{
+    width:100%;font:inherit;font-size:.9rem;padding:.42rem .6rem;border:1px solid var(--line);border-radius:8px;
+    background:#fff;color:var(--text);outline:none}
+  .field select:focus,.field input:focus{border-color:var(--accent-line);box-shadow:0 0 0 3px var(--accent-soft)}
+  .hint{font-size:.78rem;color:var(--faint);margin-top:.3rem;line-height:1.6}
+  .field-row{display:grid;gap:.9rem;grid-template-columns:1fr 1fr}
+  .seg{display:inline-flex;background:var(--line-soft);border-radius:8px;padding:.15rem;gap:.1rem;flex-wrap:wrap}
+  .seg button{font:inherit;font-size:.82rem;font-weight:550;padding:.32rem .8rem;border:none;background:none;
+              border-radius:6px;cursor:pointer;color:var(--dim)}
+  .seg button.on{background:#fff;color:var(--text);box-shadow:0 1px 2px rgba(16,24,40,.08)}
 
-  video.preview{height:180px;width:auto;max-width:160px;border-radius:10px;background:#0b0d12;display:block}
+  .chips{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.5rem}
+  .chip{display:inline-flex;align-items:center;gap:.35rem;background:var(--accent-soft);color:var(--accent);
+        border:1px solid var(--accent-line);border-radius:999px;padding:.18rem .55rem;font-size:.8rem;font-weight:550}
+  .chip button{border:none;background:none;cursor:pointer;color:inherit;font-size:.95rem;line-height:1;padding:0}
 
-  /* 自定义弹窗 */
-  .mask{position:fixed;inset:0;background:rgba(20,24,30,.28);backdrop-filter:blur(2px);
-        display:none;align-items:center;justify-content:center;z-index:50}
+  .help{display:inline-flex;align-items:center;justify-content:center;width:1.1rem;height:1.1rem;border-radius:99px;
+        border:1px solid var(--line);background:#fff;color:var(--faint);font-size:.72rem;font-weight:700;
+        cursor:help;position:relative;flex:none}
+  .help:hover{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-line)}
+  .help .tip{display:none;position:absolute;left:0;top:1.5rem;z-index:30;width:17rem;background:#1f2937;color:#f3f4f6;
+             font-weight:450;font-size:.78rem;line-height:1.65;padding:.6rem .75rem;border-radius:8px;
+             box-shadow:0 12px 30px -12px rgba(0,0,0,.5);text-transform:none;letter-spacing:0}
+  .help:hover .tip{display:block}
+
+  .thumbs{display:flex;gap:.7rem;align-items:flex-start}
+  .thumb{width:4.6rem;height:7.4rem;border-radius:8px;background:#0b0d12;position:relative;cursor:pointer;
+         overflow:hidden;flex:none;border:1px solid var(--line)}
+  .thumb video{width:100%;height:100%;object-fit:cover;pointer-events:none}
+  .thumb .play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;
+               font-size:1.2rem;background:rgba(0,0,0,.25)}
+  .thumb:hover .play{background:rgba(0,0,0,.45)}
+
+  .mask{position:fixed;inset:0;background:rgba(17,24,39,.42);display:none;align-items:center;justify-content:center;
+        z-index:60;padding:1.2rem}
   .mask.on{display:flex}
-  .modal{background:#fff;border-radius:16px;width:min(420px,calc(100vw - 40px));
-         box-shadow:0 24px 60px -20px rgba(15,23,42,.35);padding:24px}
-  .modal h4{margin:0 0 8px;font-size:15.5px;font-weight:650}
-  .modal p{margin:0 0 18px;color:var(--dim);font-size:13.5px;line-height:1.7}
-  .modal .actions{display:flex;gap:10px;justify-content:flex-end}
-  #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(10px);
-         background:#1f2328;color:#fff;padding:10px 18px;border-radius:10px;font-size:13px;opacity:0;
-         transition:.22s;pointer-events:none;z-index:60}
+  .modal{background:#fff;border-radius:14px;width:min(30rem,100%);box-shadow:0 24px 60px -18px rgba(16,24,40,.4);
+         padding:1.35rem;max-height:90vh;overflow:auto}
+  .modal.wide{width:min(46rem,100%)}
+  .modal h4{margin:0 0 .4rem;font-size:1.05rem;font-weight:700}
+  .modal p{margin:0 0 1.1rem;color:var(--dim);font-size:.9rem;line-height:1.7}
+  .modal .actions{display:flex;gap:.5rem;justify-content:flex-end;flex-wrap:wrap}
+  .modal video{width:100%;border-radius:10px;background:#000;max-height:70vh}
+  #toast{position:fixed;left:50%;bottom:1.4rem;transform:translateX(-50%) translateY(8px);background:#1f2937;color:#fff;
+         padding:.5rem .95rem;border-radius:8px;font-size:.85rem;opacity:0;transition:.2s;pointer-events:none;z-index:70}
   #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
-  @media (max-width:820px){
+  @media (max-width:860px){
     .app{flex-direction:column}
-    aside{width:auto;flex:none;height:auto;position:static;flex-direction:row;align-items:center;
-          gap:10px;padding:12px;overflow-x:auto;border-right:none;border-bottom:1px solid var(--line)}
-    .brand{padding:0}
-    .nav{flex-direction:row}
+    aside{width:auto;flex:none;height:auto;position:static;flex-direction:row;align-items:center;gap:.6rem;
+          padding:.7rem;overflow-x:auto;border-right:none;border-bottom:1px solid var(--line)}
+    .brand{padding:0} .brand small{display:none}
+    .nav{flex-direction:row;margin:0}
     .nav button span.t{display:none}
-    .side-foot{margin:0;border:none;padding:0}
-    .daemon-mini{display:none}
-    main{padding:18px 16px 50px}
+    .side-foot{margin:0;border:none;padding:0} .daemon-mini{display:none}
+    main{padding:1rem 1rem 3rem}
+    .field-row{grid-template-columns:1fr}
   }
 </style>
 </head>
 <body>
 <div class="app">
   <aside>
-    <div class="brand">dyops</div>
+    <div class="brand">dyops<small>本地短视频运营</small></div>
     <div class="nav" id="nav">
-      <button data-page="overview" class="on"><span class="ico">◱</span><span class="t">概览</span></button>
-      <button data-page="review"><span class="ico">✓</span><span class="t">待审审批</span></button>
-      <button data-page="analytics"><span class="ico">◔</span><span class="t">数据分析</span></button>
-      <button data-page="schedule"><span class="ico">◷</span><span class="t">调度设置</span></button>
-      <button data-page="strategy"><span class="ico">◈</span><span class="t">策略与内容</span></button>
-      <button data-page="cost"><span class="ico">¥</span><span class="t">成本</span></button>
-      <button data-page="accounts"><span class="ico">◎</span><span class="t">账号</span></button>
-      <button data-page="logs"><span class="ico">≡</span><span class="t">日志</span></button>
+      <button data-page="overview" class="on"><span>▦</span><span class="t">概览</span></button>
+      <button data-page="analytics"><span>◔</span><span class="t">数据分析</span></button>
+      <button data-page="review"><span>✓</span><span class="t">待审</span></button>
+      <button data-page="published"><span>▤</span><span class="t">已发布</span></button>
+      <button data-page="schedule"><span>◷</span><span class="t">调度</span></button>
+      <button data-page="strategy"><span>◈</span><span class="t">策略</span></button>
+      <button data-page="cost"><span>¥</span><span class="t">成本</span></button>
+      <button data-page="accounts"><span>◎</span><span class="t">账号</span></button>
+      <button data-page="logs"><span>≡</span><span class="t">日志</span></button>
     </div>
     <div class="side-foot">
       <div class="state-pill stopped" id="statePill"><i></i><span id="stateText">加载中</span></div>
       <div class="side-btns">
-        <button onclick="act('start')" title="开始运行">运行</button>
-        <button onclick="act('pause')" title="暂停全部">暂停</button>
-        <button class="danger" onclick="act('stop')" title="停止">停止</button>
+        <button onclick="act('start')">运行</button>
+        <button onclick="act('pause')">暂停</button>
+        <button class="danger" onclick="act('stop')">停止</button>
       </div>
       <div class="daemon-mini" id="daemonMini">—</div>
     </div>
@@ -159,6 +190,13 @@
   <main>
     <div class="topbar">
       <h1 id="pageTitle">概览</h1>
+      <span class="help" id="pageHelp">?<span class="tip" id="pageHelpText"></span></span>
+      <span class="spacer"></span>
+      <select id="scaleSel" class="btn" style="padding:.3rem .5rem;font-size:.8rem" title="界面缩放">
+        <option value="1">小</option><option value="1.08" selected>标准</option>
+        <option value="1.18">大</option><option value="1.3">特大</option>
+      </select>
+      <button class="btn" onclick="refreshCurrent()" id="refreshBtn">刷新</button>
       <span class="meta" id="updated"></span>
     </div>
 
@@ -166,495 +204,608 @@
     <section class="page on" id="pg-overview">
       <div class="grid">
         <div class="card"><h3>今日额度</h3><div id="quota">—</div></div>
-        <div class="card"><h3>未发布积压</h3>
-          <div class="kpi"><span id="backlog">—</span><em>条</em></div>
+        <div class="card"><h3>未发布积压</h3><div class="kpi"><span id="backlog">—</span><em>条</em></div>
           <div class="sub" id="backlogSub"></div></div>
-        <div class="card"><h3>当前状态</h3>
-          <div class="kpi" id="stateBig" style="font-size:22px">—</div>
+        <div class="card"><h3>当前状态</h3><div class="kpi" id="stateBig" style="font-size:1.25rem">—</div>
           <div class="sub" id="stateHint"></div></div>
       </div>
       <div class="grid" style="grid-template-columns:2fr 1fr">
-        <div class="card"><h3>近 14 天产出 <span class="right">条</span></h3><div class="chart" id="c-overview"></div></div>
+        <div class="card"><h3>近 14 天产出<span class="right">条</span></h3><div class="chart" id="c-overview"></div></div>
         <div class="card"><h3>发布构成</h3><div class="chart" id="c-donut"></div></div>
-      </div>
-    </section>
-
-    <!-- 待审 -->
-    <section class="page" id="pg-review">
-      <div class="card" style="margin-bottom:14px">
-        <h3>审批模式 <span class="right" id="approvalNote"></span></h3>
-        <div class="seg" id="approvalSeg">
-          <button data-v="manual">手动审批</button>
-          <button data-v="auto">自动发布</button>
-        </div>
-        <div class="hint sub" style="margin-top:8px">
-          手动：渲染完停在待审，你点通过才发。自动：渲染完直接进入发布队列（仍受配额限制）。
-        </div>
-      </div>
-      <div class="card">
-        <h3>待审队列 <span class="right" id="pendingCount"></span></h3>
-        <div id="reviewBody"><div class="empty">暂无待审</div></div>
       </div>
     </section>
 
     <!-- 数据分析 -->
     <section class="page" id="pg-analytics">
-      <div class="card" style="margin-bottom:14px">
-        <h3>时间范围 <span class="right" id="rangeNote"></span></h3>
-        <div class="seg" id="rangeSeg">
-          <button data-v="1d">昨日</button>
-          <button data-v="7d" class="on">近 7 天</button>
-          <button data-v="30d">近 30 天</button>
-          <button data-v="90d">近 3 个月</button>
+      <div class="card" style="margin-bottom:.9rem">
+        <h3>范围与平台
+          <span class="help">?<span class="tip">数据来自本地 works.jsonl（数据回收写入），不是对话上下文。同一平台多个 agent 共用同一份数据。</span></span>
+        </h3>
+        <div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center">
+          <div class="seg" id="rangeSeg">
+            <button data-v="1d">昨日</button><button data-v="7d" class="on">近 7 天</button>
+            <button data-v="30d">近 30 天</button><button data-v="90d">近 3 月</button>
+          </div>
+          <select id="platformSel" style="font:inherit;font-size:.85rem;padding:.35rem .5rem;border:1px solid var(--line);border-radius:8px;background:#fff">
+            <option value="all">全部平台</option>
+            <option value="kuaishou">快手</option><option value="douyin">抖音</option>
+            <option value="bilibili">B站</option><option value="weibo">微博</option>
+            <option value="xiaohongshu">小红书</option>
+          </select>
         </div>
       </div>
       <div class="grid">
-        <div class="card"><h3>成片数</h3><div class="kpi" id="k-count">—</div></div>
-        <div class="card"><h3>总时长</h3><div class="kpi" id="k-dur">—</div></div>
-        <div class="card"><h3>平均时长</h3><div class="kpi" id="k-avg">—</div></div>
+        <div class="card"><h3>粉丝数</h3><div class="kpi" id="k-fans">—</div><div class="sub" id="k-fansSub"></div></div>
+        <div class="card"><h3>涨粉</h3><div class="kpi" id="k-grow">—</div><div class="sub">所选区间内</div></div>
+        <div class="card"><h3>播放量</h3><div class="kpi" id="k-views">—</div><div class="sub" id="k-viewsSub"></div></div>
+        <div class="card"><h3>2 秒跳出</h3><div class="kpi" id="k-bounce">—</div><div class="sub">越低越好</div></div>
+        <div class="card"><h3>5 秒完播</h3><div class="kpi" id="k-comp">—</div><div class="sub">越高越好</div></div>
+        <div class="card"><h3>点击率</h3><div class="kpi" id="k-ctr">—</div><div class="sub">封面点击 / 曝光</div></div>
       </div>
-      <div class="card" style="margin-bottom:14px"><h3>每日成片数</h3><div class="chart" id="c-bar"></div></div>
       <div class="grid" style="grid-template-columns:1fr 1fr">
-        <div class="card"><h3>时长趋势</h3><div class="chart sm" id="c-line"></div></div>
-        <div class="card"><h3>内容分类分布</h3><div class="chart sm" id="c-pie"></div></div>
+        <div class="card"><h3>单条播放（近 <span id="pvN">7</span> 条）</h3><div class="chart sm" id="c-views"></div></div>
+        <div class="card"><h3>内容分类</h3><div class="chart sm" id="c-cat"></div></div>
       </div>
-      <div class="card">
-        <h3>播放与完播</h3>
-        <div class="empty">
-          播放量 / 完播率 / 涨粉属于平台侧数据，需要在登录态下抓取 —— 这个模块还没实现。<br>
-          所以「哪类内容播放高 → 照着做」这条链路目前是断的，看板不会用假数据填。<br>
-          <span style="color:var(--faint)">接入后，这里由模型做归因分析，程序只负责采集和聚合。</span>
+      <div class="card"><h3>平台数据状态</h3><div id="analyticsStatus" class="empty">—</div></div>
+    </section>
+
+    <!-- 待审 -->
+    <section class="page" id="pg-review">
+      <div class="card" style="margin-bottom:.9rem">
+        <h3>审批模式 <span class="help">?<span class="tip">手动：渲染完停在待审，你点通过才进发布队列。自动：渲染完直接排队，仍受每日配额限制。</span></span>
+          <span class="right" id="approvalNote"></span></h3>
+        <div class="seg" id="approvalSeg">
+          <button data-v="manual">手动审批</button><button data-v="auto">自动发布</button>
         </div>
       </div>
+      <div class="card"><h3>待审队列<span class="right" id="pendingCount"></span></h3>
+        <div id="reviewBody"><div class="empty">暂无待审</div></div></div>
+    </section>
+
+    <!-- 已发布 -->
+    <section class="page" id="pg-published">
+      <div class="card"><h3>已发布记录<span class="right" id="publishedCount"></span></h3>
+        <div id="publishedBody"><div class="empty">还没有发布记录</div></div></div>
     </section>
 
     <!-- 调度 -->
     <section class="page" id="pg-schedule">
-      <div class="card" style="margin-bottom:14px">
-        <h3>投放时间（对外发布的时间窗）</h3>
-        <div class="field">
-          <label>每天投放窗口（每行一个，格式 HH:MM-HH:MM；窗口内随机取时刻）</label>
-          <textarea id="f-windows" placeholder="18:30-19:20"></textarea>
-          <div class="hint">例：<code>12:00-12:40</code> 表示中午那波里随机挑一个时刻发，避开整点更像真人。</div>
-        </div>
-        <div class="field-row">
-          <div class="field"><label>每天发布条数</label><input type="number" id="f-count" min="1" max="10"></div>
-          <div class="field"><label>随机抖动（分钟）</label><input type="number" id="f-jitter" min="0" max="60"></div>
+      <div class="card" style="margin-bottom:.9rem">
+        <h3>投放窗口（范围随机）<span class="help">?<span class="tip">这里设的是对外发布的**时间段**，不是固定时刻。到点后由程序在该范围内随机挑一刻发布，避开整点更像真人。</span></span></h3>
+        <div id="windowList"></div>
+        <div style="display:flex;gap:.5rem;margin-top:.6rem">
+          <button class="btn tiny" onclick="addWindow()">+ 添加窗口</button>
         </div>
       </div>
-      <div class="card" style="margin-bottom:14px">
-        <h3>制作时间（倒推）</h3>
+      <div class="card" style="margin-bottom:.9rem">
+        <h3>制作提前量<span class="help">?<span class="tip">投放前多少小时开始制作。18:30 投放、提前 3 小时 → 15:30 开工。允许超时是宽容度，超了才算赶不上。</span></span></h3>
         <div class="field-row">
-          <div class="field">
-            <label>投放前多少小时开始制作</label>
-            <input type="number" id="f-prep" min="0" max="72" step="0.5">
-            <div class="hint">不是工作时间，是提前量：18:30 发，提前 3 小时就是 15:30 开始做。</div>
-          </div>
-          <div class="field">
-            <label>允许超时（分钟）</label>
-            <input type="number" id="f-grace" min="0" max="180">
-            <div class="hint">做到点还没完成时，宽限多久再判定为赶不上投放。</div>
-          </div>
+          <div class="field"><label>提前 <span id="prepHint">3</span> 小时</label>
+            <input type="range" id="f-prep" min="0" max="12" step="0.5" style="width:100%"></div>
+          <div class="field"><label>允许超时 <span id="graceHint">30</span> 分钟</label>
+            <input type="range" id="f-grace" min="0" max="120" step="5" style="width:100%"></div>
         </div>
         <div class="sub" id="prepPreview"></div>
       </div>
       <div class="card">
-        <h3>守护进程</h3>
-        <div class="row"><label>状态</label><span id="s-daemon">—</span></div>
-        <div class="row"><label>下次触发</label><span id="s-next">—</span></div>
-        <div class="row"><label>累计周期</label><span id="s-cycles">—</span></div>
-        <div class="row"><label>上次结果</label><span id="s-last" style="font-size:12.5px">—</span></div>
-        <div style="margin-top:14px">
-          <button class="btn primary" onclick="saveSchedule()">保存调度设置</button>
+        <h3>每天条数与抖动</h3>
+        <div class="field-row">
+          <div class="field"><label>每天发布</label><select id="f-count"></select></div>
+          <div class="field"><label>随机抖动</label><select id="f-jitter"></select></div>
         </div>
+        <div class="row"><label>守护进程</label><span id="s-daemon">—</span></div>
+        <div class="row"><label>下次开工</label><span id="s-prod">—</span></div>
+        <div class="row"><label>下次投放</label><span id="s-next">—</span></div>
+        <div style="margin-top:.8rem"><button class="btn primary" onclick="saveSchedule()">保存调度</button></div>
       </div>
     </section>
 
     <!-- 策略 -->
     <section class="page" id="pg-strategy">
-      <div class="card" style="margin-bottom:14px">
-        <h3>战略方向</h3>
-        <div class="seg" id="nicheSeg">
-          <button data-v="fixed">固定赛道</button>
-          <button data-v="auto">自动探索</button>
-          <button data-v="mixed">混合轮换</button>
-        </div>
-        <div class="field" style="margin-top:16px">
-          <label>赛道清单（逗号分隔）</label>
-          <input type="text" id="f-niches" placeholder="AI工具, 效率办公">
-          <div class="hint">固定：只做这些。自动：由模型从热点里选。混合：在清单内轮换。</div>
+      <div class="card" style="margin-bottom:.9rem">
+        <h3>赛道<span class="help">?<span class="tip">固定：只做选中的赛道。自动：由模型从热点里探索新赛道。混合：在选中赛道里轮换，同时按探索比例试新方向。</span></span></h3>
+        <div class="field">
+          <label>模式</label>
+          <div class="seg" id="nicheSeg">
+            <button data-v="fixed">固定赛道</button><button data-v="auto">自动探索</button><button data-v="mixed">混合轮换</button>
+          </div>
         </div>
         <div class="field">
-          <label>探索比例 <span id="exploreVal" style="color:var(--text)">—</span></label>
-          <input type="range" id="f-explore" min="0" max="1" step="0.05" style="width:100%">
-          <div class="hint">越高越愿意试新方向。样本少时建议 0.4~0.5，跑起来后降到 0.1。</div>
+          <label>已选赛道</label>
+          <div class="chips" id="nicheChips"><span class="sub">还没有添加</span></div>
         </div>
+        <div style="display:flex;gap:.5rem;align-items:flex-end;flex-wrap:wrap">
+          <div class="field" style="flex:1;min-width:11rem;margin:0">
+            <label>添加赛道</label>
+            <select id="nichePick"></select>
+          </div>
+          <button class="btn" onclick="addNiche()">添加</button>
+        </div>
+        <div class="hint">agent 发现新赛道时可以自行写进配置；这里只负责挑选。</div>
+      </div>
+      <div class="card" style="margin-bottom:.9rem">
+        <h3>探索比例<span class="help">?<span class="tip">越高越愿意试新方向。样本少于 30 条时建议 0.4~0.5，数据起来后降到 0.1。</span></span>
+          <span class="right" id="exploreVal">—</span></h3>
+        <input type="range" id="f-explore" min="0" max="1" step="0.05" style="width:100%">
       </div>
       <div class="card">
-        <h3>配额（每日）</h3>
+        <h3>每日配额</h3>
         <div class="field-row">
-          <div class="field"><label>创作</label><input type="number" id="f-create" min="0" max="20"></div>
-          <div class="field"><label>发布</label><input type="number" id="f-publish" min="0" max="20"></div>
+          <div class="field"><label>创作</label><select id="f-create"></select></div>
+          <div class="field"><label>发布</label><select id="f-publish"></select></div>
         </div>
-        <div class="field"><label>渲染</label><input type="number" id="f-render" min="0" max="50"></div>
+        <div class="field"><label>渲染</label><select id="f-render"></select></div>
         <button class="btn primary" onclick="saveStrategy()">保存策略</button>
       </div>
     </section>
 
     <!-- 成本 -->
     <section class="page" id="pg-cost">
-      <div class="card" style="margin-bottom:14px"><h3>每日花费 <span class="right">元</span></h3><div class="chart" id="c-cost"></div></div>
-      <div class="card">
-        <h3>说明</h3>
-        <div class="sub">
-          渲染与发布都在本地跑，边际成本为 0。目前唯一的外部花费是云端 TTS（按字符计费）。
-          模型调用的花费由 agent 宿主记账，不进这里。
-        </div>
+      <div class="grid">
+        <div class="card"><h3>累计花费</h3><div class="kpi" id="cost-total">—</div><div class="sub" id="cost-calls"></div></div>
+        <div class="card"><h3>Token 用量</h3><div class="kpi" id="cost-tokens">—</div><div class="sub">模型侧记账</div></div>
+        <div class="card"><h3>TTS 字符</h3><div class="kpi" id="cost-chars">—</div><div class="sub">按字符计费</div></div>
       </div>
+      <div class="card" style="margin-bottom:.9rem"><h3>每日花费<span class="right">元</span></h3><div class="chart" id="c-cost"></div></div>
+      <div class="card"><h3>按模型</h3><div id="costBody"><div class="empty">暂无记录</div></div></div>
     </section>
 
     <!-- 账号 -->
     <section class="page" id="pg-accounts">
-      <div class="card"><h3>账号登录态 <span class="right">来自上次登录记录</span></h3>
+      <div class="card"><h3>登录状态<span class="help">?<span class="tip">登录态保存在本机浏览器配置里。点“登录/维护”会弹出有头浏览器显示二维码，扫码后状态写入 login.json，重启不用重扫。</span></span></h3>
         <div id="accountsBody"><div class="empty">—</div></div></div>
     </section>
 
-    <!-- 日志 -->
     <section class="page" id="pg-logs">
       <div class="card"><h3>最近运行</h3><div id="logsBody"><div class="empty">—</div></div></div>
     </section>
   </main>
 </div>
 
-<div class="mask" id="mask">
-  <div class="modal">
-    <h4 id="mTitle">确认</h4>
-    <p id="mText"></p>
-    <div class="actions">
-      <button class="btn" onclick="closeModal(false)" id="mCancel">取消</button>
-      <button class="btn primary" onclick="closeModal(true)" id="mOk">确定</button>
-    </div>
+<div class="mask" id="mask"><div class="modal" id="modalBox">
+  <h4 id="mTitle">确认</h4><p id="mText"></p>
+  <div id="mBody"></div>
+  <div class="actions" id="mActions">
+    <button class="btn" onclick="closeModal(false)" id="mCancel">取消</button>
+    <button class="btn primary" onclick="closeModal(true)" id="mOk">确定</button>
   </div>
-</div>
+</div></div>
 <div id="toast"></div>
 
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const LABEL={running:'运行中',paused:'已暂停',stopped:'已停止',degraded:'降级运行'};
-const HINT={running:'正在执行 · 制作、渲染、发布会按时间窗推进',paused:'已暂停 · 一切副作用都停止，后台不会偷偷跑',stopped:'已停止 · 与暂停等效，下次启动不自动恢复'};
+const HINT={running:'按时间窗推进：开工 → 制作 → 渲染 → 投放',paused:'已暂停 · 一切副作用停止，后台不会偷偷跑',stopped:'已停止 · 与暂停等效'};
+const PAGE_HELP={
+  overview:'今日额度、积压和产出趋势。数据全部读本地文件。',
+  analytics:'播放/完播等平台数据来自 works.jsonl（数据回收）；没有回收时这里会明确告诉你缺什么。',
+  review:'渲染完成、等待你批准的成片。点缩略图可放大播放。',
+  published:'已发布记录：平台、时间、时长、分类。视频本体可能已被清理，记录保留。',
+  schedule:'投放是时间段，程序在时段内随机取时刻发布；制作从投放时间往前推。',
+  strategy:'赛道与探索比例决定选题方向；配额是硬上限。',
+  cost:'渲染/发布本地零成本；这里记录 TTS 字符和模型侧 token。',
+  accounts:'平台登录态维护。扫码一次，之后复用本机配置。',
+  logs:'最近运行记录，用于排查失败。'
+};
+const PLATFORMS=[['kuaishou','快手'],['douyin','抖音'],['bilibili','B站'],['weibo','微博'],['xiaohongshu','小红书']];
 
-/* ── 弹窗 / 提示 ── */
-let _resolve=null;
-function modal({title,text,ok='确定',cancel='取消',danger=false}){
-  $('mTitle').textContent=title; $('mText').innerHTML=text;
+/* ── 弹窗 ── */
+let _res=null;
+function modal({title,text,ok='确定',cancel='取消',danger=false,body='',wide=false}){
+  $('mTitle').textContent=title; $('mText').innerHTML=text||'';
+  $('mBody').innerHTML=body||'';
   $('mOk').textContent=ok; $('mCancel').textContent=cancel;
   $('mOk').className='btn '+(danger?'danger':'primary');
+  $('mCancel').style.display=cancel?'':'none';
+  $('modalBox').className='modal'+(wide?' wide':'');
   $('mask').classList.add('on');
-  return new Promise(r=>{_resolve=r;});
+  return new Promise(r=>{_res=r;});
 }
-function closeModal(v){ $('mask').classList.remove('on'); if(_resolve){_resolve(v);_resolve=null;} }
-function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2200); }
+function closeModal(v){ $('mask').classList.remove('on'); $('mBody').innerHTML='';
+  const vd=$('mBody').querySelector('video'); if(vd){vd.pause();vd.src='';} if(_res){_res(v);_res=null;} }
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200);}
 
-/* ── 页面切换 ── */
-const TITLES={overview:'概览',review:'待审审批',analytics:'数据分析',schedule:'调度设置',strategy:'策略与内容',cost:'成本',accounts:'账号',logs:'日志'};
+/* ── 缩放 ── */
+const savedScale=localStorage.getItem('dyops-scale')||'1.08';
+document.documentElement.style.setProperty('--scale',savedScale);
+$('scaleSel').value=savedScale;
+$('scaleSel').onchange=e=>{localStorage.setItem('dyops-scale',e.target.value);
+  document.documentElement.style.setProperty('--scale',e.target.value);
+  setTimeout(()=>Object.values(charts).forEach(c=>c.resize()),120);};
+
+/* ── 页面切换（只在打开时取数据） ── */
+const TITLES={overview:'概览',analytics:'数据分析',review:'待审',published:'已发布',schedule:'调度',strategy:'策略',cost:'成本',accounts:'账号',logs:'日志'};
+let curPage='overview', curRange='7d', curPlatform='all';
 document.querySelectorAll('#nav button').forEach(b=>{
   b.onclick=()=>{
     document.querySelectorAll('#nav button').forEach(x=>x.classList.remove('on'));
     b.classList.add('on');
     document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));
-    $('pg-'+b.dataset.page).classList.add('on');
-    $('pageTitle').textContent=TITLES[b.dataset.page]||'';
-    if(b.dataset.page==='analytics') loadStats(curRange);
-    if(b.dataset.page==='accounts') loadAccounts();
-    if(b.dataset.page==='schedule'||b.dataset.page==='strategy') loadConfig();
+    curPage=b.dataset.page;
+    $('pg-'+curPage).classList.add('on');
+    $('pageTitle').textContent=TITLES[curPage]||'';
+    $('pageHelpText').textContent=PAGE_HELP[curPage]||'';
+    refreshCurrent();
   };
 });
+$('pageHelpText').textContent=PAGE_HELP.overview;
+
+function refreshCurrent(){
+  const f={overview:loadOverview,analytics:loadAnalytics,review:loadReview,published:loadPublished,
+           schedule:loadSchedule,strategy:loadStrategy,cost:loadCost,accounts:loadAccounts,logs:loadRuns}[curPage];
+  if(f){ f(); $('updated').textContent='更新于 '+new Date().toLocaleTimeString('zh-CN'); }
+}
 
 /* ── 图表 ── */
 const charts={};
-const PALETTE=['#4f6b8a','#4f8f6b','#b8843f','#8a6fa8','#b95f57','#7f97b8'];
-function chart(id,option){
+const PALETTE=['#3f5f85','#3d7d5c','#9a6d2c','#7b6b9e','#a8514a','#5b7f96'];
+const AXIS={axisLine:{lineStyle:{color:'#e3e6ea'}},axisTick:{show:false},
+            axisLabel:{color:'#6b7280',fontSize:11},splitLine:{lineStyle:{color:'#eef0f3'}}};
+const GRID={left:40,right:14,top:18,bottom:26};
+function chart(id,opt){
   if(!charts[id]) charts[id]=echarts.init($(id),null,{renderer:'canvas'});
-  charts[id].setOption({color:PALETTE,...option},true);
-  return charts[id];
+  charts[id].setOption({color:PALETTE,...opt},true);
 }
 window.addEventListener('resize',()=>Object.values(charts).forEach(c=>c.resize()));
 
-const AXIS={axisLine:{lineStyle:{color:'#e6e8ec'}},axisTick:{show:false},
-            axisLabel:{color:'#9aa1ac',fontSize:11},splitLine:{lineStyle:{color:'#f0f2f5'}}};
-const GRID={left:38,right:16,top:16,bottom:28};
-
-/* ── 状态 ── */
-let ST=null, CFG=null, ORDERS=[], curRange='7d';
-
-async function loadStatus(){
-  try{ ST=await (await fetch('/api/status')).json(); }catch(e){ return; }
-  const s=ST.state||{};
-  const pill=$('statePill');
-  pill.className='state-pill '+(s.state||'stopped');
+/* ── 概览 ── */
+async function loadOverview(){
+  let d; try{ d=await (await fetch('/api/status')).json(); }catch(e){ return; }
+  const s=d.state||{};
+  $('statePill').className='state-pill '+(s.state||'stopped');
   $('stateText').textContent=LABEL[s.state]||s.state;
   $('stateBig').textContent=LABEL[s.state]||s.state;
   $('stateBig').style.color=s.state==='running'?'var(--green)':s.state==='paused'?'var(--amber)':'var(--dim)';
   $('stateHint').textContent=HINT[s.state]||'';
-  $('updated').textContent='更新于 '+new Date(ST.at).toLocaleTimeString('zh-CN');
-
-  if(ST.quota){
-    const q=ST.quota;
+  if(d.quota){const q=d.quota;
     $('quota').innerHTML=[['创作',q.create.used,q.create.max],['渲染',q.render.used,q.render.max],['发布',q.publish.used,q.publish.max]]
       .map(([k,u,m])=>{const pct=m?Math.min(100,Math.round(u/m*100)):0;
         return `<div class="row"><label>${k}</label><span>${u} / ${m}</span></div>
-                <div class="bar"><i class="${pct>=100?'full':pct>=80?'warn':''}" style="width:${pct}%"></i></div>`;}).join('')
-      +`<div class="sub">今日花费 ¥${q.budget.used} / ¥${q.budget.max}</div>`;
+        <div class="bar"><i class="${pct>=100?'full':pct>=80?'warn':''}" style="width:${pct}%"></i></div>`;}).join('')
+      +`<div class="sub">今日花费 ¥${q.budget.used} / ¥${q.budget.max}</div>`;}
+  if(d.media){
+    $('backlog').textContent=d.media.unpublished.count;
+    $('backlogSub').textContent=d.media.unpublished.human+' · 已发 '+d.media.published.count+' 条 · 本地 '+d.media.total_human;
+    chart('c-donut',{tooltip:{trigger:'item'},
+      legend:{bottom:0,itemWidth:8,itemHeight:8,textStyle:{color:'#4b5563',fontSize:11}},
+      series:[{type:'pie',radius:['50%','70%'],center:['50%','42%'],label:{show:false},
+        itemStyle:{borderRadius:5,borderColor:'#fff',borderWidth:2},
+        data:[{value:d.media.unpublished.count,name:'未发布'},{value:d.media.published.count,name:'已发布'}]}]});
   }
-  if(ST.media){
-    $('backlog').textContent=ST.media.unpublished.count;
-    $('backlogSub').textContent=ST.media.unpublished.human+' · 已发 '+ST.media.published.count+' 条 · 本地 '+ST.media.total_human;
-    chart('c-donut',{
-      tooltip:{trigger:'item'},
-      legend:{bottom:0,itemWidth:8,itemHeight:8,textStyle:{color:'#6b7280',fontSize:11}},
-      series:[{type:'pie',radius:['52%','72%'],center:['50%','44%'],avoidLabelOverlap:true,
-        label:{show:false},itemStyle:{borderRadius:6,borderColor:'#fff',borderWidth:2},
-        data:[{value:ST.media.unpublished.count,name:'未发布',itemStyle:{color:'#b8843f'}},
-              {value:ST.media.published.count,name:'已发布',itemStyle:{color:'#4f8f6b'}}]}]
-    });
-  }
-  if(ST.daemon){
-    const dm=ST.daemon;
-    $('daemonMini').innerHTML=dm.running
-      ? `守护中 · ${dm.cycles||0} 轮<br>下次 ${dm.next_run_at?new Date(dm.next_run_at).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'—'}`
-      : '守护进程未启动<br>start.cmd daemon start';
+  if(d.daemon){const dm=d.daemon;
+    $('daemonMini').innerHTML=dm.running?`守护中 · ${dm.cycles||0} 轮<br>投放 ${dm.next_publish_at?new Date(dm.next_publish_at).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'—'}`:'守护未启动';
     $('s-daemon').innerHTML=dm.running?'<span class="tag ok">运行中</span>':'<span class="tag unknown">未运行</span>';
-    $('s-next').textContent=dm.next_run_at?new Date(dm.next_run_at).toLocaleString('zh-CN'):'—';
-    $('s-cycles').textContent=(dm.cycles||0)+' 轮';
-    $('s-last').innerHTML=Array.isArray(dm.last_result)&&dm.last_result.length
-      ? dm.last_result.map(r=>`${esc(r.step)}${r.ok===false?' ✗':' ✓'}`).join('<br>') : '还没执行过';
+    $('s-next').textContent=dm.next_publish_at?new Date(dm.next_publish_at).toLocaleString('zh-CN'):'—';
+    $('s-prod').textContent=dm.next_production_at?new Date(dm.next_production_at).toLocaleString('zh-CN'):'—';
   }
-  if(ST.usage&&ST.usage.length){
-    const u=ST.usage;
-    chart('c-overview',{
-      tooltip:{trigger:'axis'},
-      legend:{data:['发布','渲染'],top:0,right:0,itemWidth:8,itemHeight:8,textStyle:{color:'#6b7280',fontSize:11}},
-      grid:{...GRID,top:30,bottom:26},
-      xAxis:{type:'category',data:u.map(d=>d.date.slice(5)),...AXIS,splitLine:{show:false}},
+  if(d.usage&&d.usage.length){const u=d.usage;
+    chart('c-overview',{tooltip:{trigger:'axis'},
+      legend:{data:['发布','渲染'],top:0,right:0,itemWidth:8,itemHeight:8,textStyle:{color:'#4b5563',fontSize:11}},
+      grid:{...GRID,top:30},
+      xAxis:{type:'category',data:u.map(x=>x.date.slice(5)),...AXIS,splitLine:{show:false}},
       yAxis:{type:'value',...AXIS,minInterval:1},
-      series:[
-        {name:'发布',type:'bar',data:u.map(d=>d.publish),barMaxWidth:14,itemStyle:{color:'#4f8f6b',borderRadius:[3,3,0,0]}},
-        {name:'渲染',type:'bar',data:u.map(d=>d.render),barMaxWidth:14,itemStyle:{color:'#4f6b8a',borderRadius:[3,3,0,0]}}
-      ]
-    });
-  }
+      series:[{name:'发布',type:'bar',data:u.map(x=>x.publish),barMaxWidth:13,itemStyle:{borderRadius:[3,3,0,0]}},
+              {name:'渲染',type:'bar',data:u.map(x=>x.render),barMaxWidth:13,itemStyle:{borderRadius:[3,3,0,0]}}]});}
 }
 
-/* ── 待审 ── */
-async function loadOrders(){
-  try{ ORDERS=(await (await fetch('/api/orders')).json()).items||[]; }catch(e){ ORDERS=[]; }
-  const pending=ORDERS.filter(o=>o.stage==='rendered'&&o.approval!=='approved'&&o.approval!=='rejected');
+/* ── 数据分析 ── */
+document.querySelectorAll('#rangeSeg button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#rangeSeg button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); curRange=b.dataset.v; loadAnalytics();});
+$('platformSel').onchange=()=>{curPlatform=$('platformSel').value; loadAnalytics();};
+
+async function loadAnalytics(){
+  let st,ps;
+  try{
+    st=await (await fetch('/api/stats?range='+curRange)).json();
+    ps=await (await fetch(`/api/platform-stats?range=${curRange}&platform=${curPlatform}`)).json();
+  }catch(e){ return; }
+
+  const t=ps.totals||{};
+  const acc=ps.account||{};
+  $('k-fans').textContent=acc.followers!=null?Number(acc.followers).toLocaleString('zh-CN'):'—';
+  $('k-fansSub').textContent=acc.name?('@'+acc.name):'未采集';
+  $('k-grow').innerHTML=(t.followers_delta!=null?t.followers_delta:0)+'<em>人</em>';
+  $('k-views').textContent=t.views!=null?Number(t.views).toLocaleString('zh-CN'):'—';
+  $('k-viewsSub').textContent=(t.works||0)+' 条作品';
+  $('k-bounce').innerHTML=t.bounce_2s!=null?t.bounce_2s+'<em>%</em>':'—';
+  $('k-comp').innerHTML=t.complete_5s!=null?t.complete_5s+'<em>%</em>':'—';
+  $('k-ctr').innerHTML=t.ctr!=null?t.ctr+'<em>%</em>':'—';
+  $('pvN').textContent=ps.works?ps.works.length:0;
+
+  const works=ps.works||[];
+  chart('c-views',{tooltip:{trigger:'axis'},
+    grid:{...GRID,left:56},
+    xAxis:{type:'category',data:works.map((w,i)=>'#'+(i+1)),...AXIS,splitLine:{show:false}},
+    yAxis:{type:'value',...AXIS},
+    series:[{type:'bar',data:works.map(w=>w.views||0),barMaxWidth:14,itemStyle:{borderRadius:[3,3,0,0]}}]});
+  chart('c-cat',{tooltip:{trigger:'item'},
+    legend:{bottom:0,itemWidth:8,itemHeight:8,textStyle:{color:'#4b5563',fontSize:11}},
+    series:[{type:'pie',radius:['46%','68%'],center:['50%','42%'],label:{show:false},
+      itemStyle:{borderRadius:5,borderColor:'#fff',borderWidth:2},
+      data:st.categories&&st.categories.length?st.categories:[{name:'暂无分类',value:1,itemStyle:{color:'#e3e6ea'}}]}]});
+
+  $('analyticsStatus').innerHTML=ps.available
+    ? `已接入 <b>${PLATFORMS.find(p=>p[0]===curPlatform)?.[1]||'全部平台'}</b>，共 ${works.length} 条作品有数据。`
+    : `平台数据还没接入：${esc(ps.reason||'')}<br>
+       <span style="color:var(--faint)">需要先用登录态抓取自己作品列表（只读）。采集一次后，这里的粉丝/播放/跳出/完播/点击率都会自动出现。</span>`;
+}
+
+/* ── 待审 / 已发布 ── */
+async function loadReview(){
+  let d; try{ d=await (await fetch('/api/orders')).json(); }catch(e){ return; }
+  const orders=d.items||[];
+  const pending=orders.filter(o=>o.stage==='rendered'&&o.approval!=='approved'&&o.approval!=='rejected');
   $('pendingCount').textContent=pending.length?pending.length+' 条':'';
-  $('reviewBody').innerHTML=pending.length?`<table><thead><tr><th>编号</th><th>预览</th><th>平台</th><th>时长</th><th style="text-align:right">操作</th></tr></thead><tbody>${
+  $('reviewBody').innerHTML=pending.length?`<table><thead><tr>
+      <th style="width:5.4rem">预览</th><th>编号 / 分类</th><th style="width:5rem">时长</th>
+      <th style="width:8rem;text-align:right">操作</th></tr></thead><tbody>${
     pending.map(o=>`<tr>
-      <td class="id">${esc(o.id)}</td>
-      <td>${o.artifact?`<video class="preview" controls preload="metadata" src="/api/video?path=${encodeURIComponent(o.artifact)}"></video>`:'<span class="muted">无产物</span>'}</td>
-      <td>${esc(o.platform||'—')}</td><td>${o.duration?o.duration.toFixed(1)+'s':'—'}</td>
+      <td><div class="thumb" onclick="playVideo('${esc((o.artifact||'').replace(/\\/g,'\\\\'))}')">
+        ${o.artifact?`<video src="/api/video?path=${encodeURIComponent(o.artifact)}" preload="metadata" muted></video>`:''}
+        <span class="play">▶</span></div></td>
+      <td><div style="font-weight:600">${esc(o.id)}</div><div class="sub">${esc(o.niche||'未分类')} · ${esc(o.platform||'—')}</div></td>
+      <td class="num">${o.duration?o.duration.toFixed(1)+'s':'—'}</td>
       <td style="text-align:right;white-space:nowrap">
         <button class="btn tiny primary" onclick="review('${esc(o.id)}','approve')">通过</button>
-        <button class="btn tiny danger" onclick="review('${esc(o.id)}','reject')">驳回</button>
-      </td></tr>`).join('')}</tbody></table>`
-    :'<div class="empty">暂无待审<br><span style="color:var(--faint)">渲染完成、需要你批准的成片会出现在这里，可以直接预览</span></div>';
+        <button class="btn tiny danger" onclick="review('${esc(o.id)}','reject')">驳回</button></td>
+    </tr>`).join('')}</tbody></table>`
+    :'<div class="empty">暂无待审</div>';
+}
 
-  $('logsBody').innerHTML=ORDERS.length?'':'<div class="empty">还没有运行记录</div>';
+async function playVideo(path){
+  if(!path){ toast('没有视频文件'); return; }
+  await modal({title:'预览',text:'',ok:'关闭',cancel:'',
+    wide:true,body:`<video controls autoplay src="/api/video?path=${encodeURIComponent(path)}"></video>`});
 }
 
 async function review(id,action){
-  if(action==='reject'){
-    const ok=await modal({title:'驳回这条成片？',text:'驳回后不会进入发布队列，也不会自动删除文件。',ok:'驳回',danger:true});
+  if(action==='approve'){
+    const ok=await modal({title:'确认发布这条？',text:'通过后进入发布队列，按调度在投放窗口内发出。',ok:'确认通过'});
+    if(!ok) return;
+  }else{
+    const ok=await modal({title:'驳回这条成片？',text:'驳回后不会发布，也不会自动删文件。',ok:'驳回',danger:true});
     if(!ok) return;
   }
   const r=await fetch('/api/approve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,action})});
   const j=await r.json();
-  toast(j.ok?(action==='approve'?'已通过，进入发布队列':'已驳回'):('失败：'+(j.error||'')));
-  loadOrders();
+  toast(j.ok?(action==='approve'?'已通过':'已驳回'):('失败：'+(j.error||'')));
+  loadReview();
 }
 
-/* ── 配置 ── */
-async function loadConfig(){
-  try{ CFG=await (await fetch('/api/config')).json(); }catch(e){ return; }
-  if(!CFG.ok) return;
-  const v=CFG.values;
-  $('f-windows').value=(v['schedule.daily_windows']||[]).join('\n');
-  $('f-count').value=v['schedule.count_per_day']??2;
-  $('f-jitter').value=v['schedule.jitter_minutes']??8;
-  $('f-prep').value=v['schedule.prep_hours']??3;
-  $('f-grace').value=v['schedule.prep_grace_minutes']??30;
-  $('f-niches').value=[...(v['strategy.niche.fixed']||[]),...(v['strategy.niche.mixed']||[])].join(', ');
-  $('f-explore').value=v['strategy.explore_ratio']??0.35;
-  $('f-create').value=v['quota.create_per_day']??2;
-  $('f-publish').value=v['quota.publish_per_day']??2;
-  $('f-render').value=v['quota.render_per_day']??6;
+async function loadPublished(){
+  let d; try{ d=await (await fetch('/api/published')).json(); }catch(e){ return; }
+  const items=d.items||[];
+  $('publishedCount').textContent=items.length?items.length+' 条':'';
+  $('publishedBody').innerHTML=items.length?`<table><thead><tr>
+      <th>名称 / 编号</th><th style="width:7rem">平台</th><th style="width:6rem">分类</th>
+      <th style="width:5rem">时长</th><th style="width:9rem">发布时间</th></tr></thead><tbody>${
+    items.map(m=>`<tr>
+      <td><div style="font-weight:600">${esc(m.title||m.id)}</div><div class="sub">${esc(m.id)}</div></td>
+      <td>${esc(m.platform)}</td><td>${esc(m.niche)}</td>
+      <td class="num">${m.duration?m.duration+'s':'—'}</td>
+      <td class="sub">${m.at?new Date(m.at).toLocaleString('zh-CN'):'—'}</td></tr>`).join('')}</tbody></table>`
+    :'<div class="empty">还没有发布记录</div>';
+}
 
-  document.querySelectorAll('#approvalSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===(v['publish.approval']||'manual')));
-  document.querySelectorAll('#nicheSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===(v['strategy.niche.mode']||'fixed')));
-  $('exploreVal').textContent=Math.round((v['strategy.explore_ratio']??0.35)*100)+'%';
-  $('approvalNote').textContent=(v['publish.approval']==='auto')?'当前：渲染完直接发':'当前：需要你批准';
+/* ── 调度 ── */
+const HOURS=Array.from({length:24},(_,i)=>String(i).padStart(2,'0'));
+const MINUTES=['00','10','15','20','30','40','45','50'];
+function hmSelect(cls,val){
+  const [h,m]=(val||'18:30').split(':');
+  const opt=(arr,v)=>arr.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('');
+  return `<select id="${cls}-h" style="width:4.4rem;font:inherit;font-size:.88rem;padding:.3rem;border:1px solid var(--line);border-radius:7px;background:#fff">${opt(HOURS,h)}</select>
+          <span style="padding:0 .15rem">:</span>
+          <select id="${cls}-m" style="width:4.2rem;font:inherit;font-size:.88rem;padding:.3rem;border:1px solid var(--line);border-radius:7px;background:#fff">${opt(MINUTES,m||'00')}</select>`;
+}
+let windows=[['18:30','19:20']];
+function renderWindows(){
+  $('windowList').innerHTML=windows.map((w,i)=>`
+    <div class="window-row" style="display:flex;align-items:center;gap:.4rem;margin-bottom:.5rem;flex-wrap:wrap">
+      <span class="sub" style="width:4.6rem">窗口 ${i+1}</span>
+      ${hmSelect('ws'+i,w[0])}<span style="color:var(--faint)">→</span>${hmSelect('we'+i,w[1])}
+      <button class="btn tiny ghost" onclick="removeWindow(${i})" style="margin-left:auto">删除</button>
+    </div>`).join('');
+  windows.forEach((w,i)=>{
+    $(`ws${i}-h`).onchange=e=>{windows[i][0]=e.target.value+':'+$(`ws${i}-m`).value; updatePrepPreview();};
+    $(`ws${i}-m`).onchange=e=>{windows[i][0]=$(`ws${i}-h`).value+':'+e.target.value; updatePrepPreview();};
+    $(`we${i}-h`).onchange=e=>{windows[i][1]=e.target.value+':'+$(`we${i}-m`).value; updatePrepPreview();};
+    $(`we${i}-m`).onchange=e=>{windows[i][1]=$(`we${i}-h`).value+':'+e.target.value; updatePrepPreview();};
+  });
   updatePrepPreview();
 }
-$('f-explore').oninput=()=>{ $('exploreVal').textContent=Math.round($('f-explore').value*100)+'%'; };
-['f-prep','f-windows','f-grace'].forEach(id=>{ const el=$(id); if(el) el.oninput=updatePrepPreview; });
+function addWindow(){ windows.push(['21:00','22:00']); renderWindows(); }
+function removeWindow(i){ windows.splice(i,1); if(!windows.length) windows=[['18:30','19:20']]; renderWindows(); }
+
+function fillSelect(id,values,selected){
+  $(id).innerHTML=values.map(v=>`<option value="${v}" ${String(v)===String(selected)?'selected':''}>${v}</option>`).join('');
+}
+
+async function loadSchedule(){
+  let c; try{ c=await (await fetch('/api/config')).json(); }catch(e){ return; }
+  if(!c.ok) return;
+  const v=c.values;
+  windows=(v['schedule.daily_windows']||['18:30-19:20']).map(w=>{const [a,b]=w.split('-');return [a,b];});
+  renderWindows();
+  $('f-prep').value=v['schedule.prep_hours']??3;
+  $('f-grace').value=v['schedule.prep_grace_minutes']??30;
+  fillSelect('f-count',[1,2,3,4,5],v['schedule.count_per_day']??2);
+  fillSelect('f-jitter',[0,5,8,10,15,20,30],v['schedule.jitter_minutes']??8);
+  $('prepHint').textContent=$('f-prep').value;
+  $('graceHint').textContent=$('f-grace').value;
+  updatePrepPreview();
+
+  let st; try{ st=await (await fetch('/api/status')).json(); }catch(e){ st=null; }
+  if(st&&st.daemon){
+    $('s-daemon').innerHTML=st.daemon.running?'<span class="tag ok">运行中</span>':'<span class="tag unknown">未运行</span>';
+    $('s-prod').textContent=st.daemon.next_production_at?new Date(st.daemon.next_production_at).toLocaleString('zh-CN'):'—';
+    $('s-next').textContent=st.daemon.next_publish_at?new Date(st.daemon.next_publish_at).toLocaleString('zh-CN'):'—';
+  }
+}
+$('f-prep').oninput=()=>{$('prepHint').textContent=$('f-prep').value; updatePrepPreview();};
+$('f-grace').oninput=()=>{$('graceHint').textContent=$('f-grace').value; updatePrepPreview();};
 
 function updatePrepPreview(){
-  const prep=parseFloat($('f-prep').value||'3'), grace=parseInt($('f-grace').value||'30',10);
-  const windows=($('f-windows').value||'').split('\n').map(s=>s.trim()).filter(Boolean);
-  if(!windows.length){ $('prepPreview').textContent='还没有投放窗口'; return; }
-  const lines=windows.slice(0,3).map(w=>{
-    const [s,e]=w.split('-');
-    const hm=str=>{const [h,m]=(str||'0:0').split(':').map(Number);return h*60+m;};
-    const start=hm(s)-prep*60;
-    const fmt=m=>{m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');};
-    return `${w} 投放 → ${fmt(start)} 开始制作（宽限 ${grace} 分钟）`;
-  });
-  $('prepPreview').innerHTML=lines.map(l=>`· ${l}`).join('<br>');
+  const prep=parseFloat($('f-prep').value||'3'), grace=$('f-grace').value||'30';
+  const hm=s=>{const[a,b]=s.split(':').map(Number);return a*60+b;};
+  const fmt=m=>{m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');};
+  $('prepPreview').innerHTML=windows.slice(0,4).map(w=>{
+    const [s,e]=w;
+    return `· ${s}-${e} 投放 → 约 ${fmt(hm(s)-prep*60)} 开工（宽限 ${grace} 分钟）`;
+  }).join('<br>');
+}
+
+async function saveSchedule(){
+  for(const [s,e] of windows){
+    if(hm(s)>=hm(e)) { await modal({title:'时间窗口不对',text:`${s}-${e}：结束时间必须晚于开始时间`,ok:'知道了',cancel:''}); return; }
+  }
+  await saveConfig({
+    'schedule.daily_windows':windows.map(w=>w[0]+'-'+w[1]),
+    'schedule.count_per_day':Number($('f-count').value),
+    'schedule.jitter_minutes':Number($('f-jitter').value),
+    'schedule.prep_hours':parseFloat($('f-prep').value),
+    'schedule.prep_grace_minutes':parseInt($('f-grace').value,10),
+  },'调度已保存');
+}
+function hm(s){return s;}
+
+/* ── 策略 ── */
+const NICHE_POOL=['AI工具','效率办公','职场成长','数码测评','副业赚钱','学习方法','科技资讯','生活记录','知识科普','影视解说'];
+let niches=[];
+async function loadStrategy(){
+  let c; try{ c=await (await fetch('/api/config')).json(); }catch(e){ return; }
+  if(!c.ok) return;
+  const v=c.values;
+  niches=[...(v['strategy.niche.fixed']||[]),...(v['strategy.niche.mixed']||[])];
+  if(!niches.length) niches=[];
+  document.querySelectorAll('#nicheSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===(v['strategy.niche.mode']||'fixed')));
+  renderNiches();
+  $('nichePick').innerHTML=NICHE_POOL.filter(n=>!niches.includes(n)).map(n=>`<option>${n}</option>`).join('')||'<option>没有可加的了</option>';
+  $('f-explore').value=v['strategy.explore_ratio']??0.35;
+  $('exploreVal').textContent=Math.round(($('f-explore').value)*100)+'%';
+  fillSelect('f-create',[0,1,2,3,4,5],v['quota.create_per_day']??2);
+  fillSelect('f-publish',[0,1,2,3,4,5],v['quota.publish_per_day']??2);
+  fillSelect('f-render',[0,2,4,6,8,10,15],v['quota.render_per_day']??6);
+}
+function renderNiches(){
+  $('nicheChips').innerHTML=niches.length?niches.map(n=>`<span class="chip">${esc(n)}<button onclick="removeNiche('${esc(n)}')">×</button></span>`).join(''):'<span class="sub">还没有添加</span>';
+}
+function addNiche(){
+  const v=$('nichePick').value;
+  if(!v||niches.includes(v)) { toast('先选一个不同的赛道'); return; }
+  niches.push(v); renderNiches();
+  $('nichePick').innerHTML=NICHE_POOL.filter(n=>!niches.includes(n)).map(n=>`<option>${n}</option>`).join('')||'<option>没有可加的了</option>';
+}
+function removeNiche(n){ niches=niches.filter(x=>x!==n); renderNiches();
+  $('nichePick').innerHTML=NICHE_POOL.filter(x=>!niches.includes(x)).map(x=>`<option>${x}</option>`).join('')||'<option>没有可加的了</option>'; }
+$('f-explore').oninput=()=>{$('exploreVal').textContent=Math.round($('f-explore').value*100)+'%';};
+document.querySelectorAll('#nicheSeg button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#nicheSeg button').forEach(x=>x.classList.remove('on')); b.classList.add('on');});
+
+async function saveStrategy(){
+  const mode=document.querySelector('#nicheSeg button.on')?.dataset.v||'fixed';
+  if(mode!=='auto'&&!niches.length){
+    await modal({title:'至少要选一个赛道',text:'固定或混合模式下，赛道清单不能为空。',ok:'知道了',cancel:''}); return;
+  }
+  await saveConfig({
+    'strategy.niche.mode':mode,
+    'strategy.niche.fixed':mode==='fixed'?niches:(mode==='mixed'?[]:[]),
+    'strategy.niche.mixed':mode==='mixed'?niches:[],
+    'strategy.explore_ratio':parseFloat($('f-explore').value),
+    'quota.create_per_day':Number($('f-create').value),
+    'quota.publish_per_day':Number($('f-publish').value),
+    'quota.render_per_day':Number($('f-render').value),
+  },'策略已保存');
+}
+
+/* ── 审批模式 ── */
+document.querySelectorAll('#approvalSeg button').forEach(b=>{
+  b.onclick=async()=>{
+    const ok=await modal({title:b.dataset.v==='auto'?'切换为自动发布？':'切换为手动审批？',
+      text:b.dataset.v==='auto'?'渲染完会直接进入发布队列，按投放窗口发出（仍受配额限制）。':'渲染完会停在待审，需要你点通过才发布。',
+      ok:'确认切换'});
+    if(!ok) return;
+    await saveConfig({'publish.approval':b.dataset.v},b.dataset.v==='auto'?'已切换为自动发布':'已切换为手动审批');
+    document.querySelectorAll('#approvalSeg button').forEach(x=>x.classList.toggle('on',x.dataset.v===b.dataset.v));
+    $('approvalNote').textContent=b.dataset.v==='auto'?'当前：渲染完直接发':'当前：需要你批准';
+  };
+});
+
+/* ── 成本 ── */
+async function loadCost(){
+  let d; try{ d=await (await fetch('/api/costs?days=30')).json(); }catch(e){ return; }
+  $('cost-total').innerHTML='¥'+Number(d.totals.cost).toFixed(2);
+  $('cost-calls').textContent=d.totals.calls+' 次调用';
+  $('cost-tokens').textContent=Number(d.totals.tokens).toLocaleString('zh-CN');
+  $('cost-chars').textContent=Number(d.totals.chars).toLocaleString('zh-CN');
+
+  chart('c-cost',{tooltip:{trigger:'axis'},grid:{...GRID,top:16},
+    xAxis:{type:'category',data:d.series.map(x=>x.date.slice(5)),...AXIS,splitLine:{show:false}},
+    yAxis:{type:'value',...AXIS},
+    series:[{type:'line',smooth:true,data:d.series.map(x=>Number(x.cost.toFixed(3))),
+      lineStyle:{width:2},areaStyle:{opacity:.08}}]});
+
+  $('costBody').innerHTML=d.models.length?`<table><thead><tr>
+      <th>模型 / 来源</th><th style="width:6rem">调用</th><th style="width:7rem">Token</th>
+      <th style="width:7rem">字符</th><th style="width:6rem">花费</th></tr></thead><tbody>${
+    d.models.map(m=>`<tr><td>${esc(m.model)}</td><td class="num">${m.calls}</td>
+      <td class="num">${m.tokens.toLocaleString('zh-CN')}</td><td class="num">${m.chars.toLocaleString('zh-CN')}</td>
+      <td class="num">¥${m.cost.toFixed(3)}</td></tr>`).join('')}</tbody></table>`
+    :'<div class="empty">还没有成本记录<br><span style="color:var(--faint)">渲染/发布本地零成本；TTS 按字符计费，会在合成后自动记账</span></div>';
+}
+
+/* ── 账号 ── */
+async function loadAccounts(){
+  let d; try{ d=await (await fetch('/api/accounts')).json(); }catch(e){ return; }
+  const items=d.items||[];
+  $('accountsBody').innerHTML=`<table><thead><tr><th>平台</th><th style="width:7rem">状态</th>
+      <th style="width:10rem">上次登录</th><th style="width:7rem;text-align:right">操作</th></tr></thead><tbody>${
+    items.map(a=>`<tr><td style="font-weight:600">${esc(a.name)}</td>
+      <td><span class="tag ${a.logged===true?'ok':a.logged===false?'bad':'unknown'}">${a.logged===true?'已登录':a.logged===false?'未登录':'未检测'}</span></td>
+      <td class="sub">${a.at?new Date(a.at).toLocaleString('zh-CN'):'—'}</td>
+      <td style="text-align:right"><button class="btn tiny" onclick="login('${esc(a.id)}','${esc(a.name)}')">登录 / 维护</button></td></tr>`).join('')}</tbody></table>`;
+}
+async function login(platform,name){
+  const ok=await modal({title:`登录 ${name}`,text:'将打开一个浏览器窗口显示二维码。扫码完成后状态会保存到本机，下次不用重扫。',ok:'打开登录'});
+  if(!ok) return;
+  await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({platform})});
+  toast('已打开登录窗口，请扫码');
+  setTimeout(loadAccounts,8000);
+}
+
+/* ── 日志 ── */
+async function loadRuns(){
+  let d; try{ d=await (await fetch('/api/runs')).json(); }catch(e){ return; }
+  const items=d.items||[];
+  $('logsBody').innerHTML=items.length?`<table><thead><tr><th>运行编号</th><th style="width:12rem">时间</th></tr></thead><tbody>${
+    items.map(r=>`<tr><td>${esc(r.id)}</td><td class="sub">${new Date(r.at).toLocaleString('zh-CN')}</td></tr>`).join('')}</tbody></table>`
+    :'<div class="empty">还没有运行记录</div>';
+}
+
+/* ── 状态操作（带确认） ── */
+async function act(action){
+  const cfg={
+    start:{title:'开始运行？',text:'系统会按调度自动推进：到制作时间开工，到投放时间发布。',ok:'开始运行',danger:false},
+    pause:{title:'暂停全部操作？',text:'创作、渲染、发布全部停止，后台不会偷偷跑。随时可恢复。',ok:'暂停',danger:true},
+    stop:{title:'停止系统？',text:'与暂停等效，而且下次启动不会自动恢复。队列保留。',ok:'停止',danger:true},
+  }[action];
+  const ok=await modal(cfg);
+  if(!ok) return;
+  await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});
+  toast(action==='start'?'已开始运行':action==='pause'?'已暂停':'已停止');
+  loadOverview();
 }
 
 async function saveConfig(patch,okMsg){
   const r=await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(patch)});
   const j=await r.json();
-  if(j.ok){ toast(okMsg||'已保存'); loadConfig(); }
-  else { await modal({title:'保存失败',text:esc(j.error||'未知错误'),ok:'知道了',cancel:'关闭'}); }
+  if(j.ok){ toast(okMsg||'已保存'); }
+  else await modal({title:'保存失败',text:esc(j.error||'未知错误'),ok:'知道了',cancel:''});
 }
 
-async function saveSchedule(){
-  const windows=($('f-windows').value||'').split('\n').map(s=>s.trim()).filter(Boolean);
-  if(!windows.length){ await modal({title:'投放窗口不能为空',text:'至少填一个，例如 18:30-19:20',ok:'知道了',cancel:'关闭'}); return; }
-  const bad=windows.find(w=>!/^\d{1,2}:\d{2}-\d{1,2}:\d{2}$/.test(w));
-  if(bad){ await modal({title:'格式不对',text:`「${esc(bad)}」不是 HH:MM-HH:MM 格式`,ok:'知道了',cancel:'关闭'}); return; }
-  await saveConfig({
-    'schedule.daily_windows':windows,
-    'schedule.count_per_day':parseInt($('f-count').value||'2',10),
-    'schedule.jitter_minutes':parseInt($('f-jitter').value||'8',10),
-    'schedule.prep_hours':parseFloat($('f-prep').value||'3'),
-    'schedule.prep_grace_minutes':parseInt($('f-grace').value||'30',10),
-  },'调度设置已保存');
-}
-
-async function saveStrategy(){
-  const niches=($('f-niches').value||'').split(/[,，]/).map(s=>s.trim()).filter(Boolean);
-  const mode=document.querySelector('#nicheSeg button.on')?.dataset.v||'fixed';
-  await saveConfig({
-    'strategy.niche.mode':mode,
-    'strategy.niche.fixed':mode==='auto'?[]:niches,
-    'strategy.niche.mixed':mode==='mixed'?niches:[],
-    'strategy.explore_ratio':parseFloat($('f-explore').value||'0.35'),
-    'quota.create_per_day':parseInt($('f-create').value||'2',10),
-    'quota.publish_per_day':parseInt($('f-publish').value||'2',10),
-    'quota.render_per_day':parseInt($('f-render').value||'6',10),
-  },'策略已保存');
-}
-
-document.querySelectorAll('#approvalSeg button').forEach(b=>{
-  b.onclick=()=>saveConfig({'publish.approval':b.dataset.v},b.dataset.v==='auto'?'已切换为自动发布':'已切换为手动审批');
-});
-document.querySelectorAll('#nicheSeg button').forEach(b=>{
-  b.onclick=()=>{document.querySelectorAll('#nicheSeg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');};
-});
-
-/* ── 分析 ── */
-document.querySelectorAll('#rangeSeg button').forEach(b=>{
-  b.onclick=()=>{
-    document.querySelectorAll('#rangeSeg button').forEach(x=>x.classList.remove('on'));
-    b.classList.add('on'); curRange=b.dataset.v; loadStats(curRange);
-  };
-});
-
-async function loadStats(range){
-  let d;
-  try{ d=await (await fetch('/api/stats?range='+range)).json(); }catch(e){ return; }
-  const totalCount=d.media.reduce((a,b)=>a+b.count,0);
-  const totalSec=d.media.reduce((a,b)=>a+b.seconds,0);
-  $('k-count').textContent=totalCount;
-  $('k-dur').innerHTML=(totalSec/60).toFixed(1)+'<em>分钟</em>';
-  $('k-avg').innerHTML=(totalCount?(totalSec/totalCount).toFixed(1):0)+'<em>秒</em>';
-  $('rangeNote').textContent=d.days===1?'只看昨天':'最近 '+d.days+' 天';
-
-  chart('c-bar',{
-    tooltip:{trigger:'axis'},
-    grid:{...GRID,top:14},
-    xAxis:{type:'category',data:d.media.map(x=>x.date.slice(5)),...AXIS,splitLine:{show:false}},
-    yAxis:{type:'value',...AXIS,minInterval:1},
-    series:[{type:'bar',data:d.media.map(x=>x.count),barMaxWidth:18,
-      itemStyle:{color:'#4f6b8a',borderRadius:[3,3,0,0]}}]
-  });
-
-  chart('c-line',{
-    tooltip:{trigger:'axis'},
-    grid:{...GRID,top:14},
-    xAxis:{type:'category',data:d.media.map(x=>x.date.slice(5)),...AXIS,splitLine:{show:false}},
-    yAxis:{type:'value',...AXIS},
-    series:[{type:'line',smooth:true,data:d.media.map(x=>Math.round(x.seconds)),
-      lineStyle:{color:'#4f8f6b',width:2},itemStyle:{color:'#4f8f6b'},areaStyle:{color:'rgba(79,143,107,.10)'}}]
-  });
-
-  chart('c-pie',{
-    tooltip:{trigger:'item'},
-    legend:{bottom:0,itemWidth:8,itemHeight:8,textStyle:{color:'#6b7280',fontSize:11}},
-    series:[{type:'pie',radius:['46%','68%'],center:['50%','42%'],
-      label:{show:false},itemStyle:{borderRadius:6,borderColor:'#fff',borderWidth:2},
-      data:d.categories.length?d.categories:[{name:'暂无分类',value:1,itemStyle:{color:'#e6e8ec'}}]}]
-  });
-}
-
-/* ── 成本 / 账号 / 日志 ── */
-async function loadCost(){
-  let d;
-  try{ d=await (await fetch('/api/stats?range=30d')).json(); }catch(e){ return; }
-  chart('c-cost',{
-    tooltip:{trigger:'axis'},
-    grid:{...GRID,top:14},
-    xAxis:{type:'category',data:d.usage.map(x=>x.date.slice(5)),...AXIS,splitLine:{show:false}},
-    yAxis:{type:'value',...AXIS},
-    series:[{type:'line',smooth:true,data:d.usage.map(x=>Number(x.cost.toFixed(3))),
-      lineStyle:{color:'#b8843f',width:2},itemStyle:{color:'#b8843f'},areaStyle:{color:'rgba(184,132,63,.10)'}}]
-  });
-}
-
-async function loadAccounts(){
-  let d;
-  try{ d=await (await fetch('/api/accounts')).json(); }catch(e){ return; }
-  const items=d.items||[];
-  $('accountsBody').innerHTML=items.length?`<table><thead><tr><th>平台</th><th>状态</th><th>上次登录</th></tr></thead><tbody>${
-    items.map(a=>`<tr><td>${esc(a.name)}</td>
-      <td><span class="tag ${a.logged===true?'ok':a.logged===false?'bad':'unknown'}">${a.logged===true?'已登录':a.logged===false?'未登录':'未检测'}</span></td>
-      <td class="sub">${a.at?new Date(a.at).toLocaleString('zh-CN'):esc(a.note||'—')}</td></tr>`).join('')}</tbody></table>`
-    :'<div class="empty">没有平台数据</div>';
-}
-
-async function loadRuns(){
-  let d;
-  try{ d=await (await fetch('/api/runs')).json(); }catch(e){ return; }
-  const items=d.items||[];
-  $('logsBody').innerHTML=items.length?`<table><thead><tr><th>运行编号</th><th>时间</th></tr></thead><tbody>${
-    items.map(r=>`<tr><td class="id">${esc(r.id)}</td><td class="sub">${new Date(r.at).toLocaleString('zh-CN')}</td></tr>`).join('')}</tbody></table>`
-    :'<div class="empty">还没有运行记录</div>';
-}
-
-/* ── 状态操作 ── */
-async function act(action){
-  if(action==='stop'){
-    const ok=await modal({title:'停止系统？',text:'停止后所有自动化操作都会停下，队列保留。',ok:'停止',danger:true});
-    if(!ok) return;
-  }
-  if(action==='pause'){
-    const ok=await modal({title:'暂停全部操作？',text:'创作、渲染、发布都会停止，后台不会偷偷跑。随时可以恢复。',ok:'暂停'});
-    if(!ok) return;
-  }
-  await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});
-  toast(action==='start'?'已开始运行':action==='pause'?'已暂停':'已停止');
-  loadStatus();
-}
-
-/* ── 启动 ── */
-loadStatus().then(()=>{ loadOrders(); loadConfig(); });
-setInterval(()=>{ loadStatus(); },5000);
-setInterval(loadOrders,10000);
+/* ── 启动：只加载当前页 ── */
+loadOverview();
 </script>
 </body>
 </html>

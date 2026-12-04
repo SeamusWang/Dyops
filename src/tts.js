@@ -288,6 +288,22 @@ async function synthesize({ text, out, persona = {}, engine = 'auto' }) {
 
         const duration = probeDuration(out);
         if (!duration) throw new Error('合成出的音频没有时长');
+        // 记一笔成本：TTS 按字符计费，看板的成本页读这个
+        try {
+          const store = require('./store');
+          const rate = 0.0002; // 元/字符，qwen3-tts 约价；实际账单以控制台为准
+          const chars = clean.length;
+          store.logUsage({
+            kind: 'tts',
+            cost_cny: Number((chars * rate).toFixed(6)),
+            chars,
+            model: `${p}:${persona.voice || 'default'}`,
+            meta: { duration },
+          });
+        } catch {
+          /* 记账失败不影响合成 */
+        }
+
         return { file: out, duration, provider: p, voice: persona.voice || null, attempts: attempt };
       } catch (e) {
         lastErr = e;
