@@ -21,7 +21,9 @@ dyops —— 短视频自动创作 / 发布 / 复盘
   dyops config get <路径>      读一个配置项
   dyops config set <路径> <值> 改一个配置项（校验失败会回滚）
   dyops bootstrap              自动装进当前 agent（能认出来才装，认不出会让你用 register）
-  dyops register --template    打印 MCP 配置片段（任意 agent 自己贴）
+  dyops skill where            列出本机技能目录（含 */SKILL.md 的目录）
+  dyops skill install --dir <目录>   把 skill 装到指定技能目录（不需要 MCP）
+  dyops skill install --auto   自动装进本机找到的技能目录
   dyops register --config <路径> [--skill-dir <目录>]   写进你指定的配置文件并验证
   dyops verify                 起一次 MCP 握手，确认真的能跑
   dyops install                注册到当前 agent（自动识别宿主）
@@ -70,6 +72,7 @@ const COMMANDS = {
   preflight: () => require('../src/commands/preflight'),
   bootstrap: () => require('../src/commands/bootstrap'),
   register: () => require('../src/commands/register'),
+  skill: () => require('../src/commands/skill'),
   install: () => require('../src/commands/install'),
   config: () => require('../src/commands/config-cmd'),
   status: () => require('../src/commands/status'),
