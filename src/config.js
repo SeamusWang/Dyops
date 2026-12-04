@@ -59,8 +59,13 @@ const DEFAULTS = {
   schedule: {
     mode: 'window',
     count_per_day: 2,
+    // 投放时间窗（真正对外发布的时间）
     daily_windows: ['18:30-19:20'],
-    create_windows: ['08:30-11:00'],
+    // 制作时间窗：投放前 prep_hours 小时开始做，允许轻微超时
+    prep_hours: 3,
+    prep_grace_minutes: 30,
+    // 制作窗口留空时按 prep_hours 自动倒推
+    create_windows: [],
     silent_hours: ['00:00-08:00'],
     jitter_minutes: 8,
     misfire_policy: 'run_once',

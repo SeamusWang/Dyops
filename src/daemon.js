@@ -110,14 +110,30 @@ function randomInWindow(startStr, endStr, jitterMin, seedDate) {
   return t;
 }
 
-/** 算下一次该跑的时间 */
+/**
+ * 算下一次「投放时间」和它对应的「开始制作时间」。
+ *
+ * 语义（按开发计划书）：
+ *   用户设的是**投放窗口**（对外发布的时间）
+ *   制作是从投放时间**往前推 prep_hours 小时**开始，允许 prep_grace_minutes 的超时
+ *   所以一个窗口会产出两个时间点：production_at（该动手了）和 publish_at（该发了）
+ */
 function computeNextRun(cfg, from = new Date()) {
   const sch = (cfg && cfg.schedule) || {};
   const mode = sch.mode || 'window';
   const jitter = Number(sch.jitter_minutes || 8);
+  const prepH = Number(sch.prep_hours != null ? sch.prep_hours : 3);
+  const grace = Number(sch.prep_grace_minutes != null ? sch.prep_grace_minutes : 30);
+
+  const wrap = (publishAt) => ({
+    publishAt,
+    productionAt: new Date(publishAt.getTime() - prepH * 3600 * 1000),
+    graceUntil: new Date(publishAt.getTime() + grace * 60000),
+  });
 
   if (mode === 'interval') {
-    return new Date(from.getTime() + parseInterval(sch.every));
+    const base = new Date(from.getTime() + parseInterval(sch.every));
+    return wrap(base);
   }
 
   if (mode === 'window' && Array.isArray(sch.daily_windows) && sch.daily_windows.length) {
@@ -132,14 +148,14 @@ function computeNextRun(cfg, from = new Date()) {
         if (t) candidates.push(t);
       }
       candidates.sort((a, b) => a - b);
+      // 优先找"投放时间还没到"的；都过了就看下一天
       const hit = candidates.find((t) => t.getTime() > from.getTime() + 5000);
-      if (hit) return hit;
+      if (hit) return wrap(hit);
     }
-    return new Date(from.getTime() + 24 * 3600 * 1000);
+    return wrap(new Date(from.getTime() + 24 * 3600 * 1000));
   }
 
-  // learned 没有足够样本时退回固定间隔
-  return new Date(from.getTime() + parseInterval(sch.every || '6h'));
+  return wrap(new Date(from.getTime() + parseInterval(sch.every || '6h')));
 }
 
 /* ────────────────── 干活 ────────────────── */
@@ -243,7 +259,8 @@ function startDaemon({ tick = TICK_MS } = {}) {
   };
 
   let stopping = false;
-  let nextRun = null;
+  let nextSlot = null;
+  let productionFired = false;
 
   const shutdown = (sig) => {
     if (stopping) return;
@@ -266,26 +283,41 @@ function startDaemon({ tick = TICK_MS } = {}) {
     const cfg = ctx.cfg;
     const st = ctx.state;
 
-    if (!nextRun) nextRun = computeNextRun(cfg, now);
+    if (!nextSlot) nextSlot = computeNextRun(cfg, now);
 
     writeInfo({
       state: st.state === 'running' ? 'running' : st.state === 'paused' ? 'paused' : 'idle',
       last_tick: now.toISOString(),
-      next_run_at: nextRun ? nextRun.toISOString() : null,
+      next_run_at: nextSlot ? nextSlot.publishAt.toISOString() : null,
+      next_publish_at: nextSlot ? nextSlot.publishAt.toISOString() : null,
+      next_production_at: nextSlot ? nextSlot.productionAt.toISOString() : null,
       config_ok: !!cfg,
     });
 
     // 暂停 / 停止：只心跳，什么都不做
-    if (st.state !== 'running') {
-      return;
+    if (st.state !== 'running') return;
+
+    // ① 到制作时间：留一张"该做内容了"的牌，agent 下次进来能看到
+    if (nextSlot && !productionFired && now.getTime() >= nextSlot.productionAt.getTime()) {
+      productionFired = true;
+      const task = {
+        at: now.toISOString(),
+        publish_at: nextSlot.publishAt.toISOString(),
+        prep_hours: (cfg && cfg.schedule && cfg.schedule.prep_hours) || 3,
+        status: 'pending',
+      };
+      try {
+        ensureDir(p.join());
+        fs.appendFileSync(p('production_tasks.jsonl'), JSON.stringify(task) + '\n', 'utf8');
+      } catch {
+        /* 写不进去也继续 */
+      }
+      logLine('info', '到制作时间，已标记待制作', { publish_at: task.publish_at });
     }
 
-    if (cfg && cfg.create && cfg.create.enabled === false) {
-      // 创作关闭：仍然到点推进队列之外的事，但不主动造内容
-    }
-
-    if (nextRun && now.getTime() >= nextRun.getTime()) {
-      logLine('info', '到达运行时间', { at: now.toISOString() });
+    // ② 到投放时间：推进队列
+    if (nextSlot && now.getTime() >= nextSlot.publishAt.getTime()) {
+      logLine('info', '到达投放时间', { at: now.toISOString() });
       const done = await workCycle(ctx).catch((e) => {
         logLine('error', '工作周期异常', { error: e.message });
         return [];
@@ -296,9 +328,14 @@ function startDaemon({ tick = TICK_MS } = {}) {
         last_result: done.length ? done : [{ step: 'idle', note: '队列里没有可推进的任务' }],
         cycles: (cur.cycles || 0) + 1,
       });
-      // 跑完立刻算下一次
-      nextRun = computeNextRun(ctx.cfg, new Date(Date.now() + 60 * 1000));
-      writeInfo({ next_run_at: nextRun.toISOString() });
+      // 排下一个窗口
+      nextSlot = computeNextRun(ctx.cfg, new Date(Date.now() + 60 * 1000));
+      productionFired = false;
+      writeInfo({
+        next_run_at: nextSlot.publishAt.toISOString(),
+        next_publish_at: nextSlot.publishAt.toISOString(),
+        next_production_at: nextSlot.productionAt.toISOString(),
+      });
     }
   };
 

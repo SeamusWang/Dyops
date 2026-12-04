@@ -169,4 +169,64 @@ function parse(text) {
   return val;
 }
 
-module.exports = { parse, parseScalar, splitTop };
+/* ────────────────── 序列化（看板写配置用） ────────────────── */
+
+function needsQuote(s) {
+  if (s === '') return true;
+  if (/^[\d.+-]+$/.test(s)) return true; // 看起来像数字的字符串
+  if (/^(true|false|null|yes|no|on|off)$/i.test(s)) return true;
+  if (/[:#\[\]{}&*!|>'"%@`,]/.test(s)) return true;
+  if (/^\s|\s$/.test(s)) return true;
+  return false;
+}
+
+function scalar(v) {
+  if (v === null || v === undefined) return 'null';
+  if (typeof v === 'boolean') return v ? 'true' : 'false';
+  if (typeof v === 'number') return String(v);
+  const s = String(v);
+  return needsQuote(s) ? JSON.stringify(s) : s;
+}
+
+function isPrimitiveArray(a) {
+  return Array.isArray(a) && a.every((x) => x === null || typeof x !== 'object');
+}
+
+function toYaml(obj, indent = 0) {
+  const pad = ' '.repeat(indent);
+  const lines = [];
+  for (const [k, v] of Object.entries(obj)) {
+    if (v === undefined) continue;
+    if (Array.isArray(v)) {
+      if (!v.length) {
+        lines.push(`${pad}${k}: []`);
+      } else if (isPrimitiveArray(v)) {
+        lines.push(`${pad}${k}: [${v.map(scalar).join(', ')}]`);
+      } else {
+        lines.push(`${pad}${k}:`);
+        for (const item of v) {
+          if (item && typeof item === 'object') {
+            const sub = toYaml(item, indent + 4).split('\n');
+            lines.push(`${pad}  - ${sub[0].trimStart()}`);
+            for (const s of sub.slice(1)) lines.push(s);
+          } else {
+            lines.push(`${pad}  - ${scalar(item)}`);
+          }
+        }
+      }
+    } else if (v && typeof v === 'object') {
+      const sub = toYaml(v, indent + 2);
+      if (sub.trim()) {
+        lines.push(`${pad}${k}:`);
+        lines.push(sub);
+      } else {
+        lines.push(`${pad}${k}: {}`);
+      }
+    } else {
+      lines.push(`${pad}${k}: ${scalar(v)}`);
+    }
+  }
+  return lines.join('\n');
+}
+
+module.exports = { parse, parseScalar, splitTop, stringify: (o) => toYaml(o) + '\n' };

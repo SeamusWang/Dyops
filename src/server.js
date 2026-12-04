@@ -36,7 +36,116 @@ function text(res, code, body, type = 'text/plain; charset=utf-8') {
 }
 
 /** 汇总看板要的数据 */
-/** 近 N 天的用量序列（来自 usage.jsonl） */
+/* ────────────────── 配置读写（看板可改的设置） ────────────────── */
+
+/** 看板能改的白名单字段；改别的走 CLI */
+const EDITABLE = [
+  'schedule.mode',
+  'schedule.count_per_day',
+  'schedule.daily_windows',
+  'schedule.prep_hours',
+  'schedule.prep_grace_minutes',
+  'schedule.jitter_minutes',
+  'publish.approval',
+  'publish.dry_run_first',
+  'strategy.niche.mode',
+  'strategy.niche.fixed',
+  'strategy.niche.mixed',
+  'strategy.explore_ratio',
+  'quota.create_per_day',
+  'quota.publish_per_day',
+  'quota.render_per_day',
+];
+
+function getByPath(obj, key) {
+  return key.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj);
+}
+
+function setByPath(obj, key, val) {
+  const parts = key.split('.');
+  let cur = obj;
+  for (let i = 0; i < parts.length - 1; i++) {
+    if (typeof cur[parts[i]] !== 'object' || cur[parts[i]] === null) cur[parts[i]] = {};
+    cur = cur[parts[i]];
+  }
+  cur[parts[parts.length - 1]] = val;
+  return obj;
+}
+
+function configPayload() {
+  const cfgmod = require('./config');
+  if (!cfgmod.exists()) return { ok: false, error: '还没有 config.yaml' };
+  const { config } = cfgmod.load();
+  const out = {};
+  for (const k of EDITABLE) out[k] = getByPath(config, k);
+  return { ok: true, values: out, editable: EDITABLE };
+}
+
+function saveConfigPatch(patch) {
+  const cfgmod = require('./config');
+  const fs = require('fs');
+  const yaml = require('./yaml');
+  const file = cfgmod.configPath();
+  const raw = yaml.parse(fs.readFileSync(file, 'utf8')) || {};
+  for (const [k, v] of Object.entries(patch || {})) {
+    if (!EDITABLE.includes(k)) return { ok: false, error: `不允许从看板改：${k}` };
+    setByPath(raw, k, v);
+  }
+  // 走统一的原子写，并做一次校验，坏配置不落盘
+  const { writeAtomic } = require('./util');
+  const text = yaml.stringify ? yaml.stringify(raw) : null;
+  if (!text) return { ok: false, error: 'YAML 序列化不可用' };
+  const tmp = file + '.tmp-dash';
+  fs.writeFileSync(tmp, text, 'utf8');
+  const { ok, errors } = cfgmod.load({ file: tmp });
+  if (!ok) {
+    fs.unlinkSync(tmp);
+    return { ok: false, error: '配置校验失败：' + errors.slice(0, 3).map((e) => e.path + ' ' + e.msg).join('；') };
+  }
+  fs.renameSync(tmp, file);
+  return { ok: true, saved: Object.keys(patch) };
+}
+
+/* ────────────────── 统计聚合 ────────────────── */
+
+function rangeDays(range) {
+  if (range === '1d') return 1;
+  if (range === '7d') return 7;
+  if (range === '30d') return 30;
+  if (range === '90d') return 90;
+  return 14;
+}
+
+/** 某天的成片数量 / 时长 / 体积（用于柱状图与趋势） */
+function mediaSeries(days) {
+  const media = require('./media');
+  const rows = media.list();
+  const buckets = {};
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
+    buckets[d] = { date: d, count: 0, bytes: 0, seconds: 0 };
+  }
+  for (const r of rows) {
+    const d = String(r.createdAt || '').slice(0, 10);
+    if (!buckets[d]) continue;
+    buckets[d].count++;
+    buckets[d].bytes += r.size || 0;
+    buckets[d].seconds += r.duration || 0;
+  }
+  return Object.values(buckets);
+}
+
+/** 内容分类分布（来自制片单的 niche 字段；没有就按未分类） */
+function categoryBreakdown() {
+  const store = require('./store');
+  const orders = store.listOrders() || [];
+  const map = {};
+  for (const o of orders) {
+    const k = (o.niche || (o.brief && o.brief.niche) || '未分类').trim();
+    map[k] = (map[k] || 0) + 1;
+  }
+  return Object.entries(map).map(([name, value]) => ({ name, value }));
+}
 function usageSeries(days = 14) {
   const file = p('usage.jsonl');
   const buckets = {};
@@ -220,6 +329,68 @@ function start({ port = null, open = true, quiet = false } = {}) {
         const file = path.join(PROJECT_ROOT, 'dashboard', 'index.html');
         if (!fs.existsSync(file)) return text(res, 500, 'dashboard/index.html 缺失');
         return text(res, 200, fs.readFileSync(file, 'utf8'), 'text/html; charset=utf-8');
+      }
+
+      if (req.method === 'GET' && route === '/api/config') {
+        return json(res, 200, configPayload());
+      }
+
+      if (req.method === 'POST' && route === '/api/config') {
+        const body = await readBody(req);
+        const r = saveConfigPatch(body);
+        return json(res, r.ok ? 200 : 400, r);
+      }
+
+      if (req.method === 'GET' && route === '/api/stats') {
+        const days = rangeDays(url.searchParams.get('range'));
+        const usage = usageSeries(days);
+        const media = mediaSeries(days);
+        return json(res, 200, {
+          range: url.searchParams.get('range') || '14d',
+          days,
+          usage,
+          media,
+          categories: categoryBreakdown(),
+          has_metrics: fs.existsSync(p('metrics.jsonl')),
+        });
+      }
+
+      // 待审预览：只允许读 media 目录里的文件
+      if (req.method === 'GET' && route === '/api/video') {
+        const target = url.searchParams.get('path');
+        if (!target) return json(res, 400, { ok: false, error: '缺少 path' });
+        const mediaRoot = path.resolve(p('media'));
+        const abs = path.resolve(target);
+        if (!abs.startsWith(mediaRoot + path.sep)) return json(res, 403, { ok: false, error: '越界' });
+        if (!fs.existsSync(abs)) return json(res, 404, { ok: false, error: '文件不存在' });
+        const st = fs.statSync(abs);
+        const range = req.headers.range;
+        const type = abs.endsWith('.mp4') ? 'video/mp4' : 'application/octet-stream';
+        if (range) {
+          const m = /bytes=(\d*)-(\d*)/.exec(range);
+          const start = m && m[1] ? Number(m[1]) : 0;
+          const end = m && m[2] ? Number(m[2]) : st.size - 1;
+          res.writeHead(206, {
+            'Content-Type': type,
+            'Content-Range': `bytes ${start}-${end}/${st.size}`,
+            'Accept-Ranges': 'bytes',
+            'Content-Length': end - start + 1,
+          });
+          return fs.createReadStream(abs, { start, end }).pipe(res);
+        }
+        res.writeHead(200, { 'Content-Type': type, 'Content-Length': st.size, 'Accept-Ranges': 'bytes' });
+        return fs.createReadStream(abs).pipe(res);
+      }
+
+      if (req.method === 'GET' && route === '/favicon.ico') {
+        res.writeHead(204);
+        return res.end();
+      }
+
+      if (req.method === 'GET' && route === '/echarts.min.js') {
+        const f = path.join(PROJECT_ROOT, 'dashboard', 'echarts.min.js');
+        if (!fs.existsSync(f)) return text(res, 404, 'echarts 缺失');
+        return text(res, 200, fs.readFileSync(f), 'application/javascript; charset=utf-8');
       }
 
       if (req.method === 'GET' && route === '/api/status') {
