@@ -7,55 +7,51 @@ description: Create, publish, and analyze short videos on Douyin, Kuaishou, Bili
 
 Automated short-video creation, publishing, and analytics.
 
-## First use — one command installs everything
+## Installing into yourself — three steps, no platform list
 
-Behind this skill is a **local project**, not a set of remote tools. To install it **into the agent you
-are running in right now**, run exactly one command:
+**dyops does not keep a list of supported agent apps.** It can't — there are too many, and they change.
+Instead, you (the agent) tell it one fact: *where your MCP config lives*. You know that, or your user
+does, or your own settings page shows it.
 
 ```bash
-start.cmd bootstrap
+# 1. does the CLI already work? if yes, dyops is usable RIGHT NOW, no install needed
+start.cmd status
+
+# 2. if you know your MCP config path, register into it (format auto-detected: JSON / TOML / YAML)
+start.cmd register --config <your-mcp-config-path> --skill-dir <your-skills-dir>
+
+# 3. if you don't know the path, print the snippets and paste them yourself
+start.cmd register --template
 ```
 
-(or, if `start.cmd` is missing: `node bin/dyops.js bootstrap`)
-
-It does not need you to know anything about MCP paths or skill directories:
-
-1. Walks the process tree to find **the app you are running inside** (its real `.exe`)
-2. Derives that app's config file + format (JSON `mcpServers`, or cordis YAML for DSH)
-3. Writes the MCP entry **and** copies `SKILL.md` into that app's skill/rules dir
-4. **Verifies by actually starting the MCP server and doing a `tools/list` handshake** — it only
-   reports success if tools come back
-
-Output looks like:
+`register` merges (never overwrites), backs up the original, and then **verifies by launching the
+server and doing an `initialize` + `tools/list` handshake**. You only report success when you see:
 
 ```
-宿主     DeepSeek Harness
-依据     D:\App\DeepseekHarness\DeepSeek Harness.exe
-配置     已写入  ~/.dsh/profiles/desktop/cordis.patch.yml
-技能     已放 1 处  ~/.dsh/skills/dyops/SKILL.md
-验证     通过 · MCP 握手成功，26 个工具
+✓ 验证通过 · 26 个工具
 ```
 
-If verification fails, **do not claim it worked** — report the failure line to the user.
+Anything else is a failure — say so, don't claim it worked.
 
-Then read `AGENTS.md` for your permission boundaries and creation workflow, and start looping with
-`dyops_gate`.
+Optional shortcut: `start.cmd bootstrap` tries to detect the app you're running inside from the OS
+process tree. If it recognises it (DSH, Claude Code, Cursor, Trae, Windsurf, VS Code), it writes the
+config and skill for you. If it does **not** recognise it, it exits with code 2 and tells you to use
+`register --config` — it will not guess a location, because a wrong guess is worse than no install.
 
 **Deployment needs exactly three human actions**: entering the API key, scanning a QR code, restarting the host app.
 
-## If the host is not recognised
+## After installing
 
-`bootstrap` falls back to writing under `%APPDATA%\<app name>\User\mcp.json` plus the project's
-`.agent-skills/`, and marks the host as "unrecognised". In that case:
+1. Read `AGENTS.md` — permissions, guardrails, creation workflow
+2. `start.cmd dashboard` to bring up the local UI (or `dyops_dashboard` if MCP is live)
+3. Start the loop with `dyops_gate` — it blocks inside the tool and writes a heartbeat for you.
+   **Never poll on a timer from your side.**
 
-```bash
-start.cmd install --probe     # list files on this machine that already look like MCP configs
-start.cmd install --guide     # print a copy-paste recipe with this machine's real paths
-start.cmd install --target <that file> --format json --skill-dir <dir>
-```
+## Zero-MCP mode
 
-There is no such thing as an "unsupported host" — if it speaks MCP, these three commands can install
-into it. If it doesn't speak MCP at all, every tool still has a CLI equivalent that returns the same JSON.
+If your host has no MCP at all, nothing is lost: every tool has a CLI twin that prints the same JSON
+(`start.cmd status --json`, `render --json`, `publish --json`, `gate --json`, …). The tool contracts
+in `AGENTS.md` apply unchanged — you just call them through the shell.
 
 ## Creation order (don't skip)
 

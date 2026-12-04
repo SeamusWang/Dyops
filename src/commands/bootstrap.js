@@ -41,6 +41,20 @@ async function main(args) {
     for (const f of w) console.log(`           ${f}`);
   }
 
+  if (r.needsTarget) {
+    log.title('自动安装');
+    console.log(`  宿主     ${paint(C.amber, '没认出来')}（${r.host.name}）`);
+    console.log('');
+    log.warn('认不出宿主就不瞎写——猜一个位置写进去，你会以为装好了，其实没装。');
+    log.info('改用这条（路径你知道、或问用户、或看你的设置页）：');
+    console.log('');
+    console.log(`   start.cmd register --config <你的 MCP 配置文件> [--skill-dir <技能目录>]`);
+    console.log('');
+    log.dim('不知道路径？  start.cmd register --template   打印可直接粘贴的三种格式片段');
+    log.dim('想让我扫一下？ start.cmd install --probe     列出本机像 MCP 配置的文件');
+    return 2;
+  }
+
   console.log('');
   if (r.verify && r.verify.ok) {
     console.log(`  验证     ${paint(C.green, '通过')} · MCP 握手成功，${r.verify.tools} 个工具`);

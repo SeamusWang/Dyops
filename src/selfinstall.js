@@ -325,14 +325,23 @@ function verifyMcp({ timeoutMs = 15000 } = {}) {
 
 async function bootstrap({ dryRun = false } = {}) {
   const exes = ancestorExes();
-  const host = identify(exes) || guessFallback(exes);
+  const known = identify(exes);
+  const host = known || guessFallback(exes);
 
   const report = {
-    host: { id: host.id, name: host.name, guessed: !!host.guessed, evidence: exes.slice(0, 3) },
+    host: { id: host.id, name: host.name, guessed: !known, evidence: exes.slice(0, 3) },
     config: null,
     skill: null,
     verify: null,
+    needsTarget: !known,
   };
+
+  // 认不出来就**不瞎写**：直接告诉 agent 用 register 自己指定路径。
+  // 猜一个位置写进去，比不装更糟——用户会以为装好了。
+  if (!known) {
+    report.verify = await verifyMcp();
+    return report;
+  }
 
   if (!dryRun) {
     report.config = writeMcpConfig(host);

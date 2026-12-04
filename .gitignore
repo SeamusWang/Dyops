@@ -69,3 +69,6 @@ desktop.ini
 .idea/
 __pycache__/
 *.pyc
+
+# 自动安装时写进项目的技能副本
+.agent-skills/
