@@ -93,7 +93,7 @@ function parseInterval(v) {
 }
 
 /** 在 [start,end] 里取一个随机时刻（分钟粒度），避开整点 */
-function randomInWindow(startStr, endStr, jitterMin, seedDate) {
+function randomInWindow(startStr, endStr, jitterMin, seedDate, salt = 0) {
   const a = parseHM(startStr);
   const b = parseHM(endStr);
   if (!a || !b) return null;
@@ -101,27 +101,41 @@ function randomInWindow(startStr, endStr, jitterMin, seedDate) {
   let endMin = b.h * 60 + b.m;
   if (endMin <= startMin) endMin += 24 * 60;
   const span = Math.max(1, endMin - startMin);
-  // 用日期做种子，保证同一天同一窗口算出来的时间一致（重启不跳）
-  const seed = (seedDate.getFullYear() * 372 + (seedDate.getMonth() + 1) * 31 + seedDate.getDate()) * 97;
-  let offset = ((seed * 31) % span) + Math.floor(Math.random() * jitterMin);
+  // 用日期 + 序号做种子：同一天同一窗口的不同条次算出不同时刻（重启也不会变）
+  const seed =
+    (seedDate.getFullYear() * 372 + (seedDate.getMonth() + 1) * 31 + seedDate.getDate()) * 97 + salt * 7919;
+  const offset = (seed % Math.max(1, span - Math.min(jitterMin, span - 1)));
   const base = new Date(seedDate);
   base.setHours(0, 0, 0, 0);
-  const t = new Date(base.getTime() + (startMin + offset) * 60000);
-  return t;
+  return new Date(base.getTime() + (startMin + offset) * 60000);
 }
 
 /**
- * 算下一次「投放时间」和它对应的「开始制作时间」。
- *
- * 语义（按开发计划书）：
- *   用户设的是**投放窗口**（对外发布的时间）
- *   制作是从投放时间**往前推 prep_hours 小时**开始，允许 prep_grace_minutes 的超时
- *   所以一个窗口会产出两个时间点：production_at（该动手了）和 publish_at（该发了）
+ * 把一天要发的 N 条，均匀摊到各个投放窗口里。
+ * 3 条 2 个窗口 → 窗口1 两条、窗口2 一条（轮转分配，不会全挤在一个窗口）。
+ * @returns {Date[]} 今天从 now 之后还没过的投放时刻（已排序）
  */
+function todaySlots(cfg, from = new Date()) {
+  const sch = (cfg && cfg.schedule) || {};
+  const windows = Array.isArray(sch.daily_windows) ? sch.daily_windows : [];
+  const count = Math.max(1, Number(sch.count_per_day || 1));
+  const jitter = Number(sch.jitter_minutes || 8);
+  if (!windows.length) return [];
+
+  const slots = [];
+  for (let i = 0; i < count; i++) {
+    const w = String(windows[i % windows.length]);
+    const [s, e] = w.split('-');
+    const t = randomInWindow(s, e, jitter, from, i + 1);
+    if (t) slots.push(t);
+  }
+  slots.sort((a, b) => a - b);
+  return slots.filter((t) => t.getTime() > from.getTime() + 5000);
+}
+
+/** 兼容旧调用：算下一次「投放 + 开工」 */
 function computeNextRun(cfg, from = new Date()) {
   const sch = (cfg && cfg.schedule) || {};
-  const mode = sch.mode || 'window';
-  const jitter = Number(sch.jitter_minutes || 8);
   const prepH = Number(sch.prep_hours != null ? sch.prep_hours : 3);
   const grace = Number(sch.prep_grace_minutes != null ? sch.prep_grace_minutes : 30);
 
@@ -131,31 +145,18 @@ function computeNextRun(cfg, from = new Date()) {
     graceUntil: new Date(publishAt.getTime() + grace * 60000),
   });
 
-  if (mode === 'interval') {
-    const base = new Date(from.getTime() + parseInterval(sch.every));
-    return wrap(base);
+  // 今天的窗口里还有没过的就用它；没有了看明天
+  for (let dayOffset = 0; dayOffset < 3; dayOffset++) {
+    const day = new Date(from);
+    day.setDate(day.getDate() + dayOffset);
+    const base = dayOffset === 0 ? from : new Date(day.setHours(0, 0, 1, 0));
+    const slots = todaySlots(cfg, base);
+    if (slots.length) return wrap(slots[0]);
   }
 
-  if (mode === 'window' && Array.isArray(sch.daily_windows) && sch.daily_windows.length) {
-    const count = Math.max(1, Number(sch.count_per_day || sch.daily_windows.length));
-    for (let dayOffset = 0; dayOffset < 3; dayOffset++) {
-      const day = new Date(from);
-      day.setDate(day.getDate() + dayOffset);
-      const candidates = [];
-      for (const w of sch.daily_windows.slice(0, count)) {
-        const [s, e] = String(w).split('-');
-        const t = randomInWindow(s, e, jitter, day);
-        if (t) candidates.push(t);
-      }
-      candidates.sort((a, b) => a - b);
-      // 优先找"投放时间还没到"的；都过了就看下一天
-      const hit = candidates.find((t) => t.getTime() > from.getTime() + 5000);
-      if (hit) return wrap(hit);
-    }
-    return wrap(new Date(from.getTime() + 24 * 3600 * 1000));
-  }
-
-  return wrap(new Date(from.getTime() + parseInterval(sch.every || '6h')));
+  const sch2 = (cfg && cfg.schedule) || {};
+  if (sch2.mode === 'interval') return wrap(new Date(from.getTime() + parseInterval(sch2.every)));
+  return wrap(new Date(from.getTime() + 24 * 3600 * 1000));
 }
 
 /* ────────────────── 干活 ────────────────── */
@@ -412,6 +413,7 @@ module.exports = {
   tailLog,
   logLine,
   computeNextRun,
+  todaySlots,
   installAutostart,
   uninstallAutostart,
   PID_FILE,

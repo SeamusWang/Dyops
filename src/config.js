@@ -66,6 +66,12 @@ const DEFAULTS = {
     prep_grace_minutes: 30,
     // 制作窗口留空时按 prep_hours 自动倒推
     create_windows: [],
+    // 多账号/多平台的投放模式
+    //   sync  = 全部平台同时发
+    //   random= 从平台里随机挑一个
+    //   group = 组内同步、组间随机
+    publish_mode: 'random',
+    groups: [['kuaishou']],
     silent_hours: ['00:00-08:00'],
     jitter_minutes: 8,
     misfire_policy: 'run_once',

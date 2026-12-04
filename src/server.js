@@ -135,6 +135,38 @@ function publishedPayload() {
  */
 function platformStats({ platform = 'all', range = '7d' } = {}) {
   const file = p('works.jsonl');
+  const mock = require('./mock');
+
+  // 开发模式：DYOPS_MOCK=1 时给假数据；发行版不加这个环境变量就是真实空态
+  if (!fs.existsSync(file) && mock.on()) {
+    const works = mock.mockWorks(platform, rangeDays(range));
+    const sum = (k) => works.reduce((a, b) => a + (Number(b[k]) || 0), 0);
+    const avg = (k) => {
+      const v = works.map((w) => Number(w[k])).filter(Number.isFinite);
+      return v.length ? Number((v.reduce((a, b) => a + b, 0) / v.length).toFixed(2)) : null;
+    };
+    return {
+      available: true,
+      mock: true,
+      platform,
+      range,
+      account: mock.mockAccount(platform === 'all' ? 'kuaishou' : platform),
+      works,
+      totals: {
+        works: works.length,
+        views: sum('views'),
+        likes: sum('likes'),
+        comments: sum('comments'),
+        shares: sum('shares'),
+        followers_delta: sum('followers_delta'),
+        avg_watch_s: avg('avg_watch_s'),
+        bounce_2s: avg('bounce_2s'),
+        complete_5s: avg('complete_5s'),
+        ctr: avg('ctr'),
+      },
+    };
+  }
+
   if (!fs.existsSync(file)) {
     return { available: false, platform, reason: '还没有数据回收记录（works.jsonl 不存在）', accounts: [], works: [] };
   }
@@ -227,13 +259,16 @@ const EDITABLE = [
   'schedule.prep_hours',
   'schedule.prep_grace_minutes',
   'schedule.jitter_minutes',
+  'schedule.publish_mode',
+  'schedule.platforms',
+  'schedule.groups',
   'publish.approval',
   'publish.dry_run_first',
   'strategy.niche.mode',
   'strategy.niche.fixed',
   'strategy.niche.mixed',
+  'strategy.niche.primary',
   'strategy.explore_ratio',
-  'quota.create_per_day',
   'quota.publish_per_day',
   'quota.render_per_day',
 ];
