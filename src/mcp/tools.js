@@ -1170,6 +1170,69 @@ const TOOLS = [
   },
 
   {
+    name: 'dyops_loop',
+    description:
+      '【长驻守卫】一次调用里守着系统，最长 max_minutes 分钟。' +
+      '期间：有脚本就渲染、已批准就发布、被暂停就继续等——**这些都不需要你介入**。' +
+      '只有当真的需要你写内容时（gate=NEED_WORK），或者时间到（TIMEOUT），它才返回。' +
+      '**每轮工作结束时调一次这个，而不是调 dyops_gate**：它能把你的唤醒次数从每 45 秒一次降到只在需要写东西时一次。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        max_minutes: { type: 'number', description: '最多守多久，默认 20，上限 60。宿主对单次调用有时限就调小' },
+        poll_ms: { type: 'number', description: '内部轮询间隔，默认 5000' },
+      },
+      additionalProperties: false,
+    },
+    async run(args) {
+      const loop = require('../loop');
+      const self = TOOLS;
+
+      // 把渲染/发布能力喂给循环：它在内部直接调用，不产生额外模型回合
+      const renderFn = async (o) => {
+        const r = await TOOLS.find((t) => t.name === 'dyops_render').run({
+          scenes: o.scenes,
+          voice: o.audio ? !!o.audio.voice : false,
+          cast: o.cast || undefined,
+          template: o.template || undefined,
+          order_id: o.id,
+        });
+        return { ok: r.ok, video: r.ok ? r.data.video : null };
+      };
+      const publishFn = async (o) => {
+        const r = await TOOLS.find((t) => t.name === 'dyops_publish').run({
+          platform: o.platform || 'kuaishou',
+          file: o.artifact,
+          desc: o.desc || '',
+          topics: o.topics || [],
+          dry_run: false,
+          order_id: o.id,
+        });
+        return { ok: r.ok, url: r.ok ? r.data.url : null };
+      };
+
+      const out = await loop.runLoop({
+        max_minutes: args.max_minutes,
+        poll_ms: args.poll_ms,
+        renderFn,
+        publishFn,
+      });
+
+      const g = out.gate;
+      return {
+        ok: g !== 'STOP',
+        data: { ...out, role: 'orchestrator', dashboard: require('../dashboard-url').url() },
+        flow: {
+          paused: g === 'TIMEOUT',
+          stop: g === 'STOP',
+          backend: 'up',
+          next: g === 'STOP' ? 'stop' : g === 'NEED_WORK' ? 'continue' : 'gate',
+        },
+      };
+    },
+  },
+
+  {
     name: 'dyops_gate',
     description:
       '【主循环】阻塞等待，直到状态变化或超时。返回 GO / PAUSE / TIMEOUT / STOP / BACKEND_DOWN。' +
