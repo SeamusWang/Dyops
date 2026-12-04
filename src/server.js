@@ -249,6 +249,122 @@ function loginInfo() {
   return loginJob || { status: 'idle' };
 }
 
+/* ────────────────── 赛道热度（矩形树图用） ────────────────── */
+
+/** 常见赛道词，用来把热点标题归到某个品类 */
+const Niche_HINTS = [
+  'AI工具', '效率办公', '副业赚钱', '数码测评', '职场成长', '学习方法',
+  '科技资讯', '生活记录', '知识科普', '影视解说', '跨境电商', '健身减脂',
+  '教资考公', '穿搭美妆', '美食探店', '游戏电竞', '母婴育儿', '宠物',
+];
+
+/**
+ * 把热点池 + 已生产内容聚合成"赛道热度"。
+ *
+ * 规则（按用户要求）：
+ *   - 取前 N 个赛道，其余合成「其他」
+ *   - 「其他」占比 **最多 10%**；不到 10% 就按实际值
+ *   - 前 N 个按热度比例分掉剩下的 90%，不会出现一个赛道吃掉全部
+ */
+function hotNiches({ top = 8, range = '7d' } = {}) {
+  const store = require('./store');
+  const cfgmod = require('./config');
+  const cfg = cfgmod.exists() ? cfgmod.load().config : null;
+
+  const known = new Set();
+  if (cfg) {
+    for (const n of [...(cfg.strategy.niche.fixed || []), ...(cfg.strategy.niche.mixed || [])]) known.add(n);
+  }
+  // 常见品类兜底：热点标题里出现这些词就算这个赛道，避免全掉进「未归类」
+  for (const n of Niche_HINTS) known.add(n);
+
+  const days = rangeDays(range);
+  const since = Date.now() - days * 86400000;
+  const trends = (store.listTrends() || []).filter((t) => {
+    const ts = Date.parse(t.last_seen || t.first_seen || '');
+    return !Number.isFinite(ts) || ts >= since;
+  });
+
+  const orders = (store.listOrders() || []).filter((o) => {
+    const ts = Date.parse(o.updated_at || o.created_at || '');
+    return !Number.isFinite(ts) || ts >= since;
+  });
+
+  // 热度 = 热点热度（匹配到赛道关键词）+ 已生产条数 × 权重
+  const heat = {};
+  const counts = {};
+  const bump = (name, amount) => {
+    heat[name] = (heat[name] || 0) + amount;
+  };
+
+  for (const t of trends) {
+    const title = String(t.title || '');
+    const hit = [...known].find((n) => n && title.includes(n));
+    const key = hit || '未归类';
+    bump(key, Math.max(1, Number(t.heat) || 1));
+  }
+
+  for (const o of orders) {
+    const n = o.niche || (o.brief && o.brief.niche) || '未归类';
+    counts[n] = (counts[n] || 0) + 1;
+    bump(n, 6); // 实际产出也算热度，权重固定，避免样本少时飘
+  }
+
+  // 手动权重：用户在看板上调过的赛道，按倍数放大/压小（0 = 不看）
+  const weights = (cfg && cfg.strategy.niche.weights) || {};
+  for (const [name, w] of Object.entries(weights)) {
+    const num = Number(w);
+    if (!Number.isFinite(num)) continue;
+    if (num <= 0) delete heat[name];
+    else if (heat[name]) heat[name] = heat[name] * num;
+  }
+
+  const all = Object.entries(heat)
+    .filter(([name]) => name !== '未归类') // 未归类不参与排名，直接并进「其他」
+    .map(([name, v]) => ({ name, heat: Math.round(v), works: counts[name] || 0 }))
+    .sort((a, b) => b.heat - a.heat);
+  const unclassified = heat['未归类'] || 0;
+
+  if (!all.length) {
+    return { ok: true, empty: true, items: [], others: null, updated_at: nowIso(), note: '还没有热点或作品数据' };
+  }
+
+  const TOP = Math.max(3, Math.min(20, Number(top) || 8));
+  const head = all.slice(0, TOP);
+  const tail = all.slice(TOP);
+  const totalHeat = all.reduce((a, b) => a + b.heat, 0) + unclassified || 1;
+  const othersRaw = tail.reduce((a, b) => a + b.heat, 0) + unclassified;
+
+  // 「其他」封顶 10%，剩下的按比例分给前 N
+  const othersShare = Math.min(0.1, othersRaw / totalHeat);
+  const headShare = 1 - othersShare;
+  const headHeat = head.reduce((a, b) => a + b.heat, 0) || 1;
+
+  const items = head.map((h) => ({
+    name: h.name,
+    heat: h.heat,
+    works: h.works,
+    share: Number(((h.heat / headHeat) * headShare * 100).toFixed(2)),
+  }));
+
+  return {
+    ok: true,
+    empty: false,
+    top: TOP,
+    range,
+    items,
+    others: {
+      name: `其他（${tail.length} 个赛道）`,
+      count: tail.length,
+      heat: Math.round(othersRaw),
+      share: Number((othersShare * 100).toFixed(2)),
+      capped: othersRaw / totalHeat > 0.1,
+    },
+    total_heat: totalHeat,
+    updated_at: nowIso(),
+  };
+}
+
 /* ────────────────── 模型清单 ────────────────── */
 
 function modelsPayload() {
@@ -317,6 +433,7 @@ const EDITABLE = [
   'strategy.niche.mixed',
   'strategy.niche.primary',
   'strategy.explore_ratio',
+  'strategy.niche.weights',
   'quota.publish_per_day',
   'quota.render_per_day',
   'creation.mode',
@@ -626,6 +743,17 @@ function start({ port = null, open = true, quiet = false } = {}) {
         const body = await readBody(req);
         const r = saveConfigPatch(body);
         return json(res, r.ok ? 200 : 400, r);
+      }
+
+      if (req.method === 'GET' && route === '/api/hot-niches') {
+        return json(
+          res,
+          200,
+          hotNiches({
+            top: Number(url.searchParams.get('top') || 8),
+            range: url.searchParams.get('range') || '7d',
+          })
+        );
       }
 
       if (req.method === 'GET' && route === '/api/models') {

@@ -19,7 +19,7 @@ const DEFAULTS = {
     auto_start_session: false,
   },
   strategy: {
-    niche: { mode: 'fixed', fixed: [], mixed: [] },
+    niche: { mode: 'fixed', fixed: [], mixed: [], weights: {} },
     explore_ratio: 0.35,
     max_same_template_streak: 2,
     max_same_hook_streak: 3,

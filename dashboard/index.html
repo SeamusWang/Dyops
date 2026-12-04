@@ -245,6 +245,18 @@
         <div class="card"><h3>单条播放</h3><div class="chart sm" id="c-views"></div></div>
         <div class="card"><h3>内容分类</h3><div class="chart sm" id="c-cat"></div></div>
       </div>
+      <div class="card" style="margin-bottom:.85rem">
+        <h3>赛道热度（矩形树图）<span class="help">?<span class="tip">按热点池 + 实际产出算的当前热度。前 N 个赛道按比例分 90% 面积，「其他」最多占 10%，防止单个赛道把图撑满。可以手动调权重。</span></span>
+          <span class="right" id="hotNote"></span></h3>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-bottom:.5rem">
+          <div class="sel" id="sel-hotN"></div>
+          <div class="sel" id="sel-hotRange"></div>
+          <button class="btn tiny" onclick="resetWeights()">重置权重</button>
+        </div>
+        <div class="chart" id="c-hot" style="height:17rem"></div>
+        <div id="weightEditor" style="margin-top:.7rem"></div>
+      </div>
+
       <div class="card"><h3>平台数据状态</h3><div id="analyticsStatus" class="empty">—</div></div>
     </section>
 
@@ -519,7 +531,69 @@ document.documentElement.style.setProperty('--scale', localStorage.getItem('dyop
 
 /* ── 路由 ── */
 const TITLES={overview:'概览',analytics:'数据分析',review:'待审',published:'已发布',schedule:'调度',strategy:'策略',cost:'成本',accounts:'账号',settings:'设置',logs:'日志'};
-let curPage='overview',curRange='7d',curPlatform='all';
+let curPage='overview',curRange='7d',curPlatform='all',hotN=8,hotRange='7d',nicheWeights={};
+
+/* 赛道热度：矩形树图 */
+function initHotSel(){
+  sel('sel-hotN',[['5','前 5 个'],['8','前 8 个'],['12','前 12 个'],['20','前 20 个']],String(hotN),v=>{hotN=Number(v);loadHotNiches();});
+  sel('sel-hotRange',[['1d','昨日'],['7d','近 7 天'],['30d','近 30 天'],['90d','近 3 月']],hotRange,v=>{hotRange=v;loadHotNiches();});
+}
+async function loadHotNiches(){
+  initHotSel();
+  let d;
+  try{ d=await (await fetch(`/api/hot-niches?top=${hotN}&range=${hotRange}`)).json(); }catch(e){ return; }
+  $('hotNote').textContent=d.updated_at?'更新于 '+new Date(d.updated_at).toLocaleTimeString('zh-CN'):'';
+  if(d.empty){
+    chart('c-hot',{title:{text:'还没有热点数据',left:'center',top:'middle',
+      textStyle:{color:'#7b8494',fontSize:13,fontWeight:'normal'}},series:[]});
+    $('weightEditor').innerHTML='';
+    return;
+  }
+  const data=[
+    ...d.items.map((it,i)=>({name:it.name,value:it.share,heat:it.heat,works:it.works,
+      itemStyle:{color:PALETTE[i%PALETTE.length]}})),
+    ...(d.others&&d.others.count?[{name:d.others.name,value:d.others.share,heat:d.others.heat,
+      itemStyle:{color:'#c8cfd8'}}]:[]),
+  ];
+  // 只有一个赛道时，补一个 10% 的占位块，让「其他最多 10%」的规则可见
+  if(d.items.length===1 && data.length===1){
+    data[0].value=90;
+    data.push({name:'其他（暂无）',value:10,heat:0,itemStyle:{color:'#dfe3e9'}});
+  }
+  chart('c-hot',{
+    tooltip:{formatter:p=>`${p.name}<br>占比 ${p.value}% · 热度 ${p.data.heat}`},
+    series:[{type:'treemap',roam:false,nodeClick:false,breadcrumb:{show:false},
+      width:'100%',height:'100%',left:0,top:0,right:0,bottom:0,
+      label:{show:true,color:'#fff',fontSize:12,fontWeight:600,
+        formatter:p=>`${p.name}\n${p.value}%`},
+      upperLabel:{show:false},
+      itemStyle:{borderColor:'#fff',borderWidth:2,gapWidth:2},
+      data}]
+  });
+  // 权重编辑：每个赛道可 0.5x / 1x / 2x
+  $('weightEditor').innerHTML=d.items.map(it=>{
+    const w=nicheWeights[it.name]??1;
+    return `<div class="row" style="margin-bottom:.3rem">
+      <label>${esc(it.name)} <span class="sub">热度 ${it.heat} · 产出 ${it.works}</span></label>
+      <span style="display:flex;gap:.25rem">
+        ${[0,0.5,1,2].map(v=>`<button class="btn tiny ${w===v?'primary':''}"
+          onclick="setWeight('${esc(it.name)}',${v})">${v===0?'忽略':v+'x'}</button>`).join('')}
+      </span></div>`;
+  }).join('');
+  if(d.others&&d.others.capped){
+    $('weightEditor').innerHTML+=`<div class="hint">「其他」实际热度占 ${(d.others.heat/d.total_heat*100).toFixed(1)}%，已压到 10% 显示。</div>`;
+  }
+}
+async function setWeight(name,v){
+  nicheWeights={...nicheWeights,[name]:v};
+  await saveConfig({'strategy.niche.weights':nicheWeights},`${name} 权重已设为 ${v===0?'忽略':v+'x'}`);
+  loadHotNiches();
+}
+async function resetWeights(){
+  nicheWeights={};
+  await saveConfig({'strategy.niche.weights':{}},'权重已重置');
+  loadHotNiches();
+}
 document.querySelectorAll('#nav button').forEach(b=>{
   b.onclick=()=>{
     document.querySelectorAll('#nav button').forEach(x=>x.classList.remove('on'));
@@ -639,6 +713,7 @@ function initAnalyticsSel(){
 }
 async function loadAnalytics(){
   initAnalyticsSel();
+  loadHotNiches();
   let st,ps;
   try{ st=await (await fetch('/api/stats?range='+curRange)).json();
        ps=await (await fetch(`/api/platform-stats?range=${curRange}&platform=${curPlatform}`)).json(); }catch(e){ return; }
