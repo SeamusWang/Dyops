@@ -86,33 +86,42 @@ If ffmpeg is missing, `runtime\ffmpeg\bin\ffmpeg.exe` was deleted or quarantined
 
 ### Step 1.5 · Install into the agent you are running in
 
-**One command. Do not hand-edit MCP configs.**
+**Skill first. MCP is optional.**
+
+Almost every agent platform extends itself by dropping a folder containing `SKILL.md` into a skills
+directory (named `skills`, `rules`, `memories` or `prompts` depending on the app). That mechanism is
+universal; MCP is not. So install the skill, and treat MCP as a bonus.
 
 ```bat
-start.cmd bootstrap
+:: 1. which skill directories exist on this machine? (found by shape, not by app name)
+start.cmd skill where
+
+:: 2. install into all writable ones (skips platform built-ins)
+start.cmd skill install --auto
+
+:: or pick one explicitly
+start.cmd skill install --dir "<that dir>\dyops"
 ```
 
-It walks the process tree to find the app you're running inside, derives that app's MCP config and
-format, writes the entry, copies `SKILL.md` into its skill directory, then **verifies by starting the
-MCP server and doing a `tools/list` handshake**. Only a `验证 通过` line means it worked.
+The skill teaches the CLI, so **it works whether or not the host supports MCP**. Nothing is lost:
+every tool has a CLI twin that prints the same JSON.
 
-| Result | Meaning |
+If you also want native MCP tool calls in that host:
+
+```bat
+start.cmd register --config <that host's mcp config> --skill-dir "<that dir>\dyops"
+```
+
+`register` auto-detects JSON / TOML / cordis-YAML, merges without clobbering, backs up the original,
+and **verifies with a real MCP handshake**. It never guesses where your config is — you tell it.
+
+| Situation | What to do |
 |---|---|
-| `验证 通过 · MCP 握手成功，26 个工具` | installed and functional |
-| `验证 失败` | report the error to the user; do **not** claim success |
+| Host speaks MCP | `skill install` + `register --config <path>` |
+| Host has skills but no MCP | `skill install` only — fully functional via CLI |
+| Neither | run `start.cmd <command>` directly from a shell; output is identical JSON |
 
-If it says the host is unrecognised, fall back to:
-
-```bat
-start.cmd install --probe     :: list files that already look like MCP configs
-start.cmd install --guide     :: printable recipe with this machine's real paths
-start.cmd install --target <file> --format json --skill-dir <dir>
-```
-
-The built-in host list (DSH / Claude Code / Cursor / Trae / Windsurf / VS Code) is a shortcut, not a
-gate — any MCP-speaking agent can be installed into with the three commands above.
-
-After installing: restart the app for the tools to appear, then begin the loop with `dyops_gate`.
+Never edit an MCP config by hand, and never claim success without seeing `✓ 验证通过 · 26 个工具`.
 
 ### Step 2 · Config (you)
 
