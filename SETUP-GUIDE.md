@@ -84,10 +84,32 @@ Division of labour: **preflight covers "any traps before installing", doctor cov
 You want `Node.js (内置)` and `ffmpeg (内置)` both ✓.
 If ffmpeg is missing, `runtime\ffmpeg\bin\ffmpeg.exe` was deleted or quarantined — tell the user to re-extract.
 
-### Step 2 · Config (you)
+### Step 1.5 · Figure out which agent app you are inside
+
+`install` registers the MCP server **into the agent you are currently running in** — installing into
+some other app you aren't using is the single most common failure of this step.
+
+It auto-detects via environment variables:
+
+| Signal | Host |
+|---|---|
+| `DSH_HOME` / `DSH_SESSION_ID` | DeepSeek Harness (`~/.dsh/profiles/<p>/cordis.patch.yml`) |
+| `CLAUDECODE` / `CLAUDE_CODE_ENTRYPOINT` | Claude Code (`~/.claude.json`) |
+| `CURSOR_TRACE_ID` | Cursor |
+| none of the above | falls back to every detected host |
 
 ```bat
-start.cmd config init
+start.cmd install                 :: current host only (recommended)
+start.cmd install --all           :: every detected host
+start.cmd install --host dsh      :: force one
+```
+
+The skill file goes to that host's skill dir, e.g. `~/.dsh/skills/dyops/SKILL.md` for DSH.
+**A restart is required** before the new MCP tools and the skill appear.
+
+### Step 2 · Config (you)
+
+```batstart.cmd config init
 start.cmd config check
 ```
 
