@@ -31,8 +31,25 @@ function appData() {
   return process.env.APPDATA || path.join(userHome(), 'AppData', 'Roaming');
 }
 
+/** DSH 的家目录（DeepSeek Harness 用 cordis 插件体系，MCP 走 cordis.patch.yml） */
+function dshHome() {
+  return process.env.DSH_HOME || path.join(userHome(), '.dsh');
+}
+function dshPatchFile() {
+  const profile = process.env.DSH_PROFILE || 'desktop';
+  return path.join(dshHome(), 'profiles', profile, 'cordis.patch.yml');
+}
+
 /** 每个宿主的配置文件位置与结构 */
 const HOSTS = [
+  {
+    id: 'dsh',
+    name: 'DeepSeek Harness',
+    kind: 'dsh-yaml',
+    file: dshPatchFile,
+    ensureParent: false,
+    skillDir: () => path.join(dshHome(), 'skills', 'dyops'),
+  },
   {
     id: 'claude-code',
     name: 'Claude Code',
@@ -97,6 +114,20 @@ function detect(host) {
   return { host, found: false, reason: '未安装或路径不同' };
 }
 
+/**
+ * 判断"我现在跑在哪个宿主里"。
+ * 装错地方的根源就是：以前默认给**所有**检测到的宿主都写一遍，
+ * 结果你用的是 DSH，却写进了 Cursor/Claude 的配置。
+ */
+function currentHostId() {
+  const env = process.env;
+  if (env.DSH_HOME || env.DSH_SESSION_ID || env.DSH_PROFILE) return 'dsh';
+  if (env.CLAUDECODE || env.CLAUDE_CODE_ENTRYPOINT) return 'claude-code';
+  if (env.CURSOR_TRACE_ID) return 'cursor';
+  if (env.WINDSURF_SESSION) return 'windsurf';
+  return null;
+}
+
 function backup(hostId, file) {
   if (!fs.existsSync(file)) return null;
   const dir = p('backups');
@@ -106,7 +137,51 @@ function backup(hostId, file) {
   return dest;
 }
 
+/**
+ * DSH：cordis.patch.yml 里的 MCP 是 `- insert: [{id, name: '@deepseek-ai/dsh-mcp-client', config}]`。
+ * 这个文件里有大量别的插件配置和注释，**不能整体重写**，只替换我们自己那一段，
+ * 用 BEGIN/END 注释包起来，别的部分原样保留。
+ */
+function mergeDsh(host) {
+  const file = host.file();
+  const BEGIN = '# === dyops MCP BEGIN ===';
+  const END = '# === dyops MCP END ===';
+  const q = (s) => `'${String(s).replace(/\\/g, '\\\\')}'`;
+  const block = [
+    BEGIN,
+    '# 由 dyops install 维护；这段区块会被整体替换，请勿手工编辑内部条目。',
+    '- insert:',
+    `    - id: mcp-${ENTRY_NAME}`,
+    `      name: '@deepseek-ai/dsh-mcp-client'`,
+    '      config:',
+    `        serverName: ${ENTRY_NAME}`,
+    '        transport: stdio',
+    `        command: ${q(process.execPath)}`,
+    '        args:',
+    `          - ${q(binPath())}`,
+    '          - mcp',
+    '        env:',
+    `          DYOPS_HOME: ${q(p())}`,
+    END,
+  ].join('\n');
+
+  let text = '';
+  if (fs.existsSync(file)) text = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
+  const before = text;
+  const re = new RegExp(`${BEGIN}[\\s\\S]*?${END}`);
+  if (re.test(text)) text = text.replace(re, block);
+  else text = `${text.replace(/\s*$/, '')}\n\n${block}\n`;
+
+  const changed = before !== text;
+  const backupFile = backup(host.id, file);
+  ensureDir(path.dirname(file));
+  fs.writeFileSync(file, text, 'utf8');
+  return { changed, file, backupFile };
+}
+
 function mergeInto(host) {
+  if (host.kind === 'dsh-yaml') return mergeDsh(host);
+
   const file = host.file();
   let raw = {};
   if (fs.existsSync(file)) {
@@ -218,8 +293,23 @@ async function main(args) {
     }
   }
 
-  const detected = HOSTS.map(detect).filter((r) => !only || r.host.id === only);
+  const all = args.includes('--all');
+  const cur = currentHostId();
+
+  // 默认只装"当前正在跑的这个宿主"：以前给所有检测到的都写一遍，
+  // 结果用 DSH 的人被写进了 Cursor/Claude 的配置，装了个寂寞。
+  let targetIds = null;
+  if (only) targetIds = [only];
+  else if (!all && cur) targetIds = [cur];
+
+  const detected = HOSTS.map(detect).filter((r) => !targetIds || targetIds.includes(r.host.id));
   const found = detected.filter((r) => r.found);
+
+  if (!all && !only && cur) {
+    log.dim(`检测到当前宿主：${HOSTS.find((h) => h.id === cur).name}，只装这一个（要全都装加 --all）`);
+  } else if (!all && !only && !cur) {
+    log.dim('没有检测到当前宿主的环境变量，装到所有已安装的宿主（可用 --host 指定）');
+  }
 
   if (doUninstall) {
     log.title('卸载 MCP 注册');
