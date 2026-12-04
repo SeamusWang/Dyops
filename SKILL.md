@@ -17,6 +17,26 @@ Behind this skill is a **local project**, not a set of remote tools. On first us
 
 **Deployment needs exactly three human actions**: entering the API key, scanning a QR code, restarting the host app.
 
+## Installing this skill on a host dyops doesn't know about
+
+The `install` command has a fixed list of known hosts, but **the list is a convenience, not a gate**.
+If you're running inside some other agent, install it yourself:
+
+```bash
+start.cmd install --guide      # prints a copy-paste recipe: the MCP entry + where SKILL.md goes
+start.cmd install --probe      # scans this machine for files that already look like MCP configs
+start.cmd install --target <config-file> --format json|dsh --skill-dir <dir>
+```
+
+What you need in the end is just two things:
+
+1. An MCP server entry named `dyops` that runs `<node> <bundle>/bin/dyops.js mcp` with `DYOPS_HOME` set
+2. A copy of this `SKILL.md` somewhere you can read it (a skills directory, or the workspace root —
+   most agents read `AGENTS.md` / `SKILL.md` from the project)
+
+If your host has no MCP support at all, everything still works through the CLI:
+`start.cmd <command>` returns the same JSON the tools would.
+
 ## Creation order (don't skip)
 
 ```

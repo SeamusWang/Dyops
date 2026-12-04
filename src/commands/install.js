@@ -27,6 +27,130 @@ function userHome() {
   return os.homedir();
 }
 
+/* ────────────────── 通用安装：不依赖宿主列表 ────────────────── */
+
+/**
+ * 给「不在列表里」的 agent 用。
+ *
+ * 列表只是省事，不是门槛。任何 agent 只要能：
+ *   ① 写一份 MCP 配置（或让用户手动加）
+ *   ② 把 SKILL.md 放到它能读到的地方
+ * 就能装。这里提供三种方式：
+ *   --target <file> --format json|dsh   直接写指定文件
+ *   --probe                             扫描本机有哪些文件像是 MCP 配置
+ *   --guide                             打印可照抄的安装说明书（给 agent 自己执行）
+ */
+
+function writeTarget({ file, format = 'json' }) {
+  const abs = path.resolve(file);
+  if (format === 'dsh') return mergeDsh({ id: 'custom', file: () => abs });
+
+  let raw = {};
+  if (fs.existsSync(abs)) {
+    const text = fs.readFileSync(abs, 'utf8').replace(/^\uFEFF/, '');
+    if (text.trim()) {
+      try {
+        raw = JSON.parse(text);
+      } catch (e) {
+        throw new Error(`目标文件不是合法 JSON（${e.message}），没有改动：${abs}`);
+      }
+    }
+  }
+  if (raw.servers && typeof raw.servers === 'object' && !raw.mcpServers) {
+    raw.servers[ENTRY_NAME] = mcpEntry();
+  } else {
+    raw.mcpServers = raw.mcpServers || {};
+    raw.mcpServers[ENTRY_NAME] = mcpEntry();
+  }
+  ensureDir(path.dirname(abs));
+  fs.writeFileSync(abs, JSON.stringify(raw, null, 2), 'utf8');
+  return { changed: true, file: abs };
+}
+
+/** 扫描本机哪些文件看着像 MCP 配置，让 agent 自己挑 */
+function probe() {
+  const roots = [userHome(), appData(), path.join(userHome(), '.config')];
+  const hits = [];
+  const seen = new Set();
+  const MAX_DEPTH = 4;
+  const looksLikeMcp = (txt) => /"mcpServers"\s*:|mcp_servers\s*=/i.test(txt);
+
+  const walk = (dir, depth) => {
+    if (depth > MAX_DEPTH || hits.length > 40) return;
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of entries) {
+      const full = path.join(dir, e.name);
+      if (seen.has(full)) continue;
+      seen.add(full);
+      if (e.isDirectory()) {
+        if (/^(node_modules|\.git|cache|Cache|logs|sessions|attachments|site-vault|storages|files-v3)$/i.test(e.name)) continue;
+        walk(full, depth + 1);
+      } else if (/\.(json|jsonc)$/i.test(e.name)) {
+        try {
+          if (fs.statSync(full).size > 512 * 1024) continue;
+          if (looksLikeMcp(fs.readFileSync(full, 'utf8'))) hits.push(full);
+        } catch {
+          /* 读不了就算了 */
+        }
+      }
+    }
+  };
+  for (const r of roots) walk(r, 0);
+  return hits;
+}
+
+/** 可照抄的安装说明书：任何 agent 都能照着做 */
+function guide() {
+  const e = mcpEntry();
+  const pad = (s) => s.split('\n').map((l) => '   ' + l).join('\n');
+  return [
+    '',
+    'dyops 通用安装说明（不依赖宿主列表）',
+    '══════════════════════════════════════',
+    '',
+    '这不是云服务，是本机的一个 MCP server + 一份 skill 说明。',
+    '任何支持 MCP 的 agent 都能用，两步：',
+    '',
+    '① 注册 MCP server（键名固定叫 dyops）',
+    '',
+    pad(JSON.stringify({ mcpServers: { dyops: e } }, null, 4)),
+    '',
+    '   客户端若用 servers 而不是 mcpServers，换键名即可。',
+    '   若配置是 YAML（cordis 系），写成：',
+    '',
+    '   - insert:',
+    '       - id: mcp-dyops',
+    "         name: '@deepseek-ai/dsh-mcp-client'",
+    '         config:',
+    '           serverName: dyops',
+    '           transport: stdio',
+    `           command: '${process.execPath.replace(/\\/g, '\\\\')}'`,
+    '           args:',
+    `             - '${binPath().replace(/\\/g, '\\\\')}'`,
+    '             - mcp',
+    '',
+    '② 放 skill 说明（可选但建议）',
+    '',
+    '   把 SKILL.md 复制到该 agent 能读到的技能/规则目录；',
+    '   没有这种目录就放到工作区根目录——多数 agent 会读 AGENTS.md / SKILL.md。',
+    '',
+    '③ 验证',
+    `   "${process.execPath}" "${binPath()}" status`,
+    '',
+    '本机探测到的疑似 MCP 配置文件：',
+    ...(probe().length ? probe().map((f) => '   · ' + f) : ['   （没找到，可能需要手动指定）']),
+    '',
+    '直接写某个文件：',
+    `   "${process.execPath}" "${binPath()}" install --target <文件路径> --format json`,
+    '',
+  ].join('\n');
+}
+
 function appData() {
   return process.env.APPDATA || path.join(userHome(), 'AppData', 'Roaming');
 }
@@ -249,7 +373,9 @@ async function main(args) {
   })();
 
   // 装之前先扫一遍：有阻塞项就别装到一半才发现
-  if (!doUninstall && !skipPreflight) {
+  // （--guide / --probe 只是出说明书，没必要扫环境）
+  const infoOnly = args.includes('--guide') || args.includes('--probe');
+  if (!doUninstall && !skipPreflight && !infoOnly) {
     // 有旧数据就先自动备份一次，避免升级把东西弄丢
     try {
       const fsx = require('fs');
@@ -295,6 +421,51 @@ async function main(args) {
 
   const all = args.includes('--all');
   const cur = currentHostId();
+  const targetFile = (() => {
+    const i = args.indexOf('--target');
+    return i >= 0 && args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : null;
+  })();
+  const format = (() => {
+    const i = args.indexOf('--format');
+    return i >= 0 && args[i + 1] ? args[i + 1] : 'json';
+  })();
+  const skillDirArg = (() => {
+    const i = args.indexOf('--skill-dir');
+    return i >= 0 && args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : null;
+  })();
+
+  // 不在列表里的 agent：给它说明书 / 探测 / 直接写指定文件
+  if (args.includes('--guide')) {
+    console.log(guide());
+    return 0;
+  }
+  if (args.includes('--probe')) {
+    const hits = probe();
+    log.title('疑似 MCP 配置文件');
+    if (!hits.length) log.warn('没找到。可以用 --target 手动指定。');
+    else for (const h of hits) console.log('  · ' + h);
+    console.log('');
+    log.dim('写入其中一个：install --target <路径> [--format json|dsh]');
+    return 0;
+  }
+  if (targetFile) {
+    try {
+      const r = writeTarget({ file: targetFile, format });
+      log.ok(`已写入 ${r.file}`);
+      if (skillDirArg) {
+        const skill = installSkill({ skillDir: () => path.resolve(skillDirArg) });
+        if (skill.installed) log.ok(`SKILL.md → ${skill.path}`);
+        else log.warn(`skill 没装上：${skill.reason}`);
+      } else {
+        log.dim('  SKILL.md 需要手动放：install --target … --skill-dir <目录>');
+      }
+      log.dim('  重启 agent 后 MCP 工具才出现');
+      return 0;
+    } catch (e) {
+      log.err(e.message);
+      return 1;
+    }
+  }
 
   // 默认只装"当前正在跑的这个宿主"：以前给所有检测到的都写一遍，
   // 结果用 DSH 的人被写进了 Cursor/Claude 的配置，装了个寂寞。

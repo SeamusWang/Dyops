@@ -20,7 +20,12 @@ dyops —— 短视频自动创作 / 发布 / 复盘
   dyops config show            打印合并默认值后的完整配置
   dyops config get <路径>      读一个配置项
   dyops config set <路径> <值> 改一个配置项（校验失败会回滚）
-  dyops install                把 dyops 注册到本机的 agent 宿主
+  dyops install                注册到当前 agent（自动识别宿主）
+  dyops install --all          注册到本机所有已知宿主
+  dyops install --guide        打印通用安装说明书（宿主不在列表里时用）
+  dyops install --probe        扫描本机疑似 MCP 配置文件
+  dyops install --target <file> [--format json|dsh] [--skill-dir <dir>]
+                               直接写指定配置文件（任意 agent）
   dyops install --uninstall    移除注册
   dyops login [--account id]   扫码登录（M2）
   dyops status                 当前局面
