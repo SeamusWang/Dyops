@@ -18,7 +18,7 @@ const cast = require('./cast');
 
 const templates = require('./templates');
 
-const DEFAULT_TEMPLATE = 'base-anim';
+const DEFAULT_TEMPLATE = 'paper'; // 亮底纸感：默认不再用暗色模板
 
 function toHighlight(title) {
   return String(title || '').replace(/<em>/g, '\u0001').replace(/<\/em>/g, '\u0001');
@@ -30,6 +30,8 @@ function buildHtml(scenes, durations, fps, templateId = DEFAULT_TEMPLATE) {
     kicker: s.kicker || '',
     title: toHighlight(s.title || ''),
     sub: s.sub || '',
+    // 字幕条用口播原句；没有 vo 就退回副标题
+    vo: s.vo || s.sub || '',
   }));
   const total = durations.reduce((a, b) => a + b, 0);
   return tpl

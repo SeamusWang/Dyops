@@ -68,7 +68,7 @@ async function main(args) {
   const noMusic = args.includes('--no-music');
   const style = argVal(args, 'music', 'calm');
   const explicitMusic = argVal(args, 'music-file', null);
-  const templateId = argVal(args, 'template', 'base-anim');
+  const templateId = argVal(args, 'template', 'paper');
   const castName = argVal(args, 'cast', null);
   const dir = p('media', `demo-${ts()}`);
   ensureDir(dir);

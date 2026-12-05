@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>paper</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:1080px;height:1920px;overflow:hidden;background:#f6f2e9}
+  body{font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",-apple-system,sans-serif;
+       color:#191715;-webkit-font-smoothing:antialiased}
+
+  /* 纸张：暖白 + 极淡的斜向纹理，不要纯白（刺眼）也不要暗色 */
+  #paper{position:absolute;inset:0;background:
+      radial-gradient(120% 90% at 18% 6%, #fffdf8 0%, #f7f3ea 46%, #efe9dd 100%)}
+  #fiber{position:absolute;inset:-10%;opacity:.5;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/></filter><rect width='180' height='180' filter='url(%23n)' opacity='0.055'/></svg>")}
+  #blot{position:absolute;inset:0;background:
+      radial-gradient(42% 30% at 88% 8%, rgba(196,120,72,.10), transparent 70%),
+      radial-gradient(50% 36% at 6% 96%, rgba(72,110,140,.09), transparent 72%)}
+
+  /* 侧边细线：竖向节奏，替代花哨装饰 */
+  #rule{position:absolute;left:76px;top:150px;bottom:500px;width:2px;background:#191715;opacity:.16}
+
+  #scenes{position:absolute;inset:0}
+  .scene{position:absolute;left:0;right:0;top:0;bottom:0;padding:300px 116px 470px 118px;
+         display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+
+  .kicker{display:flex;align-items:center;gap:16px;margin-bottom:44px}
+  .kicker .bar{width:46px;height:5px;background:#c2492b;border-radius:3px}
+  .kicker .tx{font-size:32px;font-weight:700;letter-spacing:.14em;color:#8a4a34;text-transform:uppercase}
+
+  .title{font-weight:900;letter-spacing:-.012em;line-height:1.16;color:#171514}
+  .title .ln{display:block;overflow:hidden}
+  .title .ch{display:inline-block;will-change:transform,opacity}
+  .title em{font-style:normal;color:#b3402a;position:relative}
+
+  .rule2{height:6px;background:#171514;opacity:.9;margin-top:42px;width:0}
+
+  .sub{margin-top:38px;font-size:46px;line-height:1.66;font-weight:500;color:#332e28}
+
+  /* 底部字幕条：口播必备，永远可见 */
+  #capbar{position:absolute;left:0;right:0;bottom:0;height:430px;
+    background:linear-gradient(to top, rgba(249,246,238,.99) 42%, rgba(249,246,238,.86) 72%, rgba(249,246,238,0) 100%);
+    display:flex;align-items:flex-end;justify-content:center;padding:0 92px 156px}
+  #cap{max-width:940px;text-align:center;font-size:48px;line-height:1.5;font-weight:700;
+       color:#171514;letter-spacing:.01em}
+  #cap .hl{color:#b3402a}
+  #cap.none{opacity:0}
+
+  #brand{position:absolute;left:118px;top:150px;font-size:22px;letter-spacing:.26em;
+         color:#171514;opacity:.26;font-weight:700}
+  #idx{position:absolute;right:112px;top:150px;font-size:26px;letter-spacing:.18em;
+       color:#171514;opacity:.30;font-weight:800}
+</style>
+</head>
+<body>
+<div id="paper"></div>
+<div id="fiber"></div>
+<div id="blot"></div>
+<div id="rule"></div>
+<div id="idx"></div>
+<div id="scenes"></div>
+<div id="capbar"><div id="cap"></div></div>
+<div id="brand">DYOPS</div>
+
+<script>
+const SCENES = {{SCENES_JSON}};
+const DURATIONS = {{DURATIONS}};
+const START = []; let ACC = 0;
+for (const d of DURATIONS) { START.push(ACC); ACC += d; }
+const DURATION = ACC;
+
+const scenesEl = document.getElementById('scenes');
+const capEl = document.getElementById('cap');
+const capBar = document.getElementById('capbar');
+const idxEl = document.getElementById('idx');
+
+const AVAIL_W = 1080 - 118 - 116;
+const TITLE_MAX_H = 760;
+
+const mctx = document.createElement('canvas').getContext('2d');
+function textWidth(t, size) {
+  mctx.font = `900 ${size}px "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif`;
+  return mctx.measureText(t).width;
+}
+function plainOf(html) { return String(html || '').replace(/<[^>]+>/g, '').replace(/\u0001/g, ''); }
+
+/** 字号自适应 + 平衡断行：不留单字行 */
+function planTitle(n) {
+  for (let size = 128; size >= 62; size -= 2) {
+    const per = Math.max(1, Math.floor(AVAIL_W / size));
+    const k = Math.ceil(n / per);
+    if (k > 5) continue;
+    if (k * size * 1.2 > TITLE_MAX_H) continue;
+    const balanced = Math.ceil(n / k);
+    if (n > 4 && n - (k - 1) * balanced < 2) continue;
+    return { size, per: balanced, k };
+  }
+  return { size: 62, per: Math.ceil(n / 5), k: 5 };
+}
+
+const built = SCENES.map((s, si) => {
+  const el = document.createElement('div');
+  el.className = 'scene';
+
+  const kicker = document.createElement('div');
+  kicker.className = 'kicker';
+  kicker.innerHTML = `<span class="bar"></span><span class="tx"></span>`;
+  kicker.querySelector('.tx').textContent = s.kicker || '';
+  if (!s.kicker) kicker.style.display = 'none';
+
+  const title = document.createElement('div');
+  title.className = 'title';
+
+  const plain = plainOf(s.title);
+  const { size, per } = planTitle(Math.max(1, plain.length));
+  title.style.fontSize = size + 'px';
+
+  const chars = [];
+  const lines = [];
+  let buf = '';
+  for (let i = 0; i < plain.length; i++) {
+    buf += plain[i];
+    if (buf.length >= per || i === plain.length - 1) { lines.push(buf); buf = ''; }
+  }
+
+  // 高亮：渲染层把 <em> 换成 \u0001 标记，这里按标记切分，不产生怪字符
+  const emSet = new Set();
+  {
+    const src = String(s.title || '');
+    let pi = 0;
+    for (const ch of src) {
+      if (ch === '\u0001') continue;
+      if (ch === '<') { continue; }
+      if (ch === '>') { continue; }
+    }
+    // 逐字符重建：标记之间的字符属于高亮区
+    let on = false;
+    for (const ch of src) {
+      if (ch === '\u0001') { on = !on; continue; }
+      if (ch === '<' || ch === '>') continue;
+      if (on) emSet.add(pi);
+      pi++;
+    }
+  }
+
+  let ci = 0;
+  for (const ln of lines) {
+    const lineEl = document.createElement('div');
+    lineEl.className = 'ln';
+    for (const ch of ln) {
+      const c = document.createElement('span');
+      c.className = 'ch';
+      c.textContent = ch;
+      if (emSet.has(ci)) c.style.color = '#b3402a';
+      lineEl.appendChild(c);
+      chars.push(c);
+      ci++;
+    }
+    title.appendChild(lineEl);
+  }
+
+  const rule2 = document.createElement('div');
+  rule2.className = 'rule2';
+
+  const sub = document.createElement('div');
+  sub.className = 'sub';
+  sub.textContent = s.sub || '';
+  if (!s.sub) sub.style.display = 'none';
+
+  el.append(kicker, title, rule2, sub);
+  scenesEl.appendChild(el);
+
+  return { el, kicker, title, rule2, sub, chars, si, stagger: Math.min(0.028, 0.6 / Math.max(6, chars.length)) };
+});
+
+/** 字幕：把 vo（口播原句）按标点断句，随进度高亮显示当前句 */
+function capPieces(text) {
+  const parts = String(text || '').split(/(?<=[。！？；，、,.!?;])/).filter((x) => x.trim());
+  return parts.length ? parts : [String(text || '')];
+}
+const caps = SCENES.map((s) => capPieces(s.vo || s.sub || plainOf(s.title)));
+
+window.__seek = function (t) {
+  t = Math.max(0, Math.min(DURATION - 0.0001, t));
+
+  let active = 0;
+  for (let i = 0; i < START.length; i++) if (t >= START[i]) active = i;
+
+  built.forEach((b, i) => {
+    const own = (t - START[i]) / DURATIONS[i];
+    const show = own > -0.02 && own < 1.06;
+    b.el.style.display = show ? 'flex' : 'none';
+    if (!show) return;
+
+    const fadeIn = Math.min(1, Math.max(0, own / 0.10));
+    const fadeOut = own > 0.94 ? Math.max(0, 1 - (own - 0.94) / 0.12) : 1;
+    b.el.style.opacity = (fadeIn * fadeOut).toFixed(3);
+    b.el.style.transform = `translateY(${((1 - fadeIn) * 26).toFixed(1)}px)`;
+
+    const local = Math.max(0, Math.min(1, own));
+
+    // 引言
+    const kp = Math.max(0, Math.min(1, (local - 0.01) / 0.18));
+    b.kicker.style.opacity = kp.toFixed(3);
+    b.kicker.style.transform = `translateY(${((1 - kp) * 14).toFixed(1)}px)`;
+
+    // 逐字上浮
+    b.chars.forEach((c, k) => {
+      const st = 0.03 + k * b.stagger;
+      const p = Math.max(0, Math.min(1, (local - st) / 0.16));
+      const e = 1 - Math.pow(1 - p, 3);
+      c.style.opacity = e.toFixed(3);
+      c.style.transform = `translateY(${((1 - e) * 46).toFixed(1)}px)`;
+    });
+
+    // 横线 + 副标题
+    const pr = Math.max(0, Math.min(1, (local - 0.26) / 0.26));
+    b.rule2.style.width = (pr * 300).toFixed(0) + 'px';
+    b.rule2.style.opacity = (0.9 * pr).toFixed(3);
+
+    const ps = Math.max(0, Math.min(1, (local - 0.32) / 0.18));
+    b.sub.style.opacity = ps.toFixed(3);
+    b.sub.style.transform = `translateY(${((1 - ps) * 20).toFixed(1)}px)`;
+  });
+
+  // 底部字幕：当前屏的句子按时间切片高亮
+  const i = active;
+  const own = (t - START[i]) / DURATIONS[i];
+  const parts = caps[i] || [];
+  const shown = Math.max(1, Math.ceil(parts.length * Math.min(1, own / 0.85)));
+  capEl.innerHTML = parts
+    .slice(0, shown)
+    .map((p, k) => (k === shown - 1 ? `<span class="hl">${escapeHtml(p)}</span>` : escapeHtml(p)))
+    .join('');
+  capEl.classList.toggle('none', !String(SCENES[i].vo || '').trim());
+  capBar.style.opacity = String(SCENES[i].vo || '').trim() ? '1' : '0';
+
+  idxEl.textContent = String(i + 1).padStart(2, '0') + ' / ' + String(SCENES.length).padStart(2, '0');
+};
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+window.__seek(0);
+window.__ready = true;
+</script>
+</body>
+</html>

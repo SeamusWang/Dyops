@@ -41,9 +41,17 @@ function list({ mode = 'anim' } = {}) {
 function get(id) {
   const all = list({ mode: null });
   if (!id) {
+    // 默认模板：schema 里标了 default 的那个，否则 paper（亮底），最后才退回第一个
     const anims = all.filter((t) => t.mode === 'anim');
     if (!anims.length) throw new Error('没有可用模板');
-    return anims[0];
+    const marked = anims.find((t) => {
+      try {
+        return JSON.parse(fs.readFileSync(path.join(DIR, t.id, 'schema.json'), 'utf8')).default === true;
+      } catch {
+        return false;
+      }
+    });
+    return marked || anims.find((t) => t.id === 'paper') || anims[0];
   }
   const found = all.find((t) => t.id === id);
   if (!found) throw new Error(`没有这个模板：${id}（可用：${all.map((t) => t.id).join(' / ')}）`);

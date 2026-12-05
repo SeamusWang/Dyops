@@ -1,57 +1,917 @@
 [
-  { "id": "hook-contrarian", "cat": "钩子", "name": "反常识钩子", "when": "知识/观点类，开头必须立刻抓人", "how": "先给结论再解释。句式：X 难的其实不是 A，是 B", "example": "剪辑难的不是节奏，是取舍", "avoid": "不要先自我介绍、不要铺垫背景", "tags": ["开头", "3秒", "留存"], "platforms": ["douyin", "kuaishou", "xiaohongshu"] },
-  { "id": "hook-number", "cat": "钩子", "name": "数字反差", "when": "有可量化对比的选题", "how": "用一个具体数字制造落差：差 10 倍 / 3 个月 / 一条 vs 十条", "example": "同一个选题，只换前 3 秒，播放差 10 倍", "avoid": "不要用约数、不要说“很多”", "tags": ["开头", "数字", "可信度"], "platforms": ["douyin", "kuaishou"] },
-  { "id": "hook-callout", "cat": "钩子", "name": "身份点名", "when": "目标人群明确的干货", "how": "直接点名受众处境：剪了三个月还没人看、做号半年没起色", "example": "剪了三个月还没人看，问题不在手速", "avoid": "不要泛化成“很多人”", "tags": ["开头", "共鸣", "精准"], "platforms": ["douyin", "xiaohongshu"] },
-  { "id": "hook-results-first", "cat": "钩子", "name": "结果前置", "when": "教程、过程类内容", "how": "第一屏直接放成品/结果，第二屏才说怎么做", "example": "先给你看结果，再说怎么做的", "avoid": "不要按时间顺序从头讲", "tags": ["开头", "教程", "完播"], "platforms": ["douyin", "bilibili"] },
-  { "id": "hook-gap", "cat": "钩子", "name": "悬念缺口", "when": "需要拉完播的叙事类", "how": "抛一个未闭合的信息：但真正的问题在后面", "example": "这两个数据都对，可结论是反的", "avoid": "缺口不能太大，3 屏内必须兑现", "tags": ["开头", "悬念", "完播"], "platforms": ["douyin", "bilibili"] },
-
-  { "id": "struct-total", "cat": "结构", "name": "总分总", "when": "通用，最稳的结构", "how": "结论 → 3 个支撑点 → 回到结论", "example": "反常识 1/2/3 → 所以先做一条能看的", "avoid": "支撑点超过 3 个就散", "tags": ["结构", "通用"], "platforms": ["douyin", "kuaishou", "bilibili"] },
-  { "id": "struct-qae", "cat": "结构", "name": "问题-答案-证据", "when": "答疑、纠错类", "how": "提出问题 → 直接给答案 → 给一个证据/案例", "example": "为什么没人看？不是内容差，是不会开头。比如...", "avoid": "证据不要超过 2 个，会拖", "tags": ["结构", "干货"], "platforms": ["douyin", "xiaohongshu"] },
-  { "id": "struct-three", "cat": "结构", "name": "三步法", "when": "教程、方法论", "how": "拆成 3 步，每步一屏，步与步之间用一个动词串起来", "example": "选题 → 钩子 → 节奏", "avoid": "步骤不要超过 4 步，观众记不住", "tags": ["结构", "教程"], "platforms": ["douyin", "bilibili"] },
-  { "id": "struct-contrast", "cat": "结构", "name": "对比论证", "when": "要说服观众改变做法", "how": "错误做法 vs 正确做法，同一场景下左右/前后对照", "example": "同一句文案，念得快和念得慢，完播差一倍", "avoid": "只讲正确做法、不讲错误做法，说服力减半", "tags": ["结构", "说服"], "platforms": ["douyin", "bilibili"] },
-  { "id": "struct-arc", "cat": "结构", "name": "故事弧", "when": "情绪、经历、案例类", "how": "困境 → 转折 → 结果，每段一屏", "example": "起号三个月没流量 → 改了开头 → 第一条破万", "avoid": "不要流水账，只留一个转折点", "tags": ["结构", "情绪"], "platforms": ["douyin", "xiaohongshu", "bilibili"] },
-  { "id": "struct-list", "cat": "结构", "name": "清单体", "when": "快速给信息量", "how": "标题报数：3 个、5 条、7 个，然后逐条给", "example": "三条剪辑铁律，第二条最容易被忽略", "avoid": "条数要和内容对得上，凑数会被识破", "tags": ["结构", "信息密度"], "platforms": ["douyin", "xiaohongshu"] },
-
-  { "id": "pace-one-line", "cat": "节奏", "name": "一屏一句", "when": "口播类默认节奏", "how": "一句话一屏，念完就切；单屏 2.5~4 秒", "example": "每一屏只有一个信息点", "avoid": "一屏塞两句话，观众来不及读", "tags": ["节奏", "口播"], "platforms": ["douyin", "kuaishou"] },
-  { "id": "pace-fast-cut", "cat": "节奏", "name": "快切加速", "when": "高潮段、清单段", "how": "连续 3~5 屏压到 1.5~2 秒，制造密度感", "example": "三条铁律连续快切，最后一条慢下来", "avoid": "全片都快切，观众会累", "tags": ["节奏", "剪辑"], "platforms": ["douyin", "kuaishou"] },
-  { "id": "pace-pause", "cat": "节奏", "name": "留白停顿", "when": "金句、结论之后", "how": "说完重点留 0.6~1 秒空镜或纯文字，让信息落地", "example": "「先做一条能看的」→ 停 1 秒 → 下一句", "avoid": "每句都停，节奏会散", "tags": ["节奏", "呼吸感"], "platforms": ["douyin", "bilibili"] },
-  { "id": "pace-build", "cat": "节奏", "name": "递进加速", "when": "论证类，要推向结论", "how": "每屏比上一屏短 0.3~0.5 秒，最后一句最慢", "example": "4s → 3.5s → 3s → 停顿 → 慢收", "avoid": "全程匀速，没有推背感", "tags": ["节奏", "张力"], "platforms": ["douyin", "bilibili"] },
-  { "id": "pace-callback", "cat": "节奏", "name": "钩子回扣", "when": "结尾要收得漂亮", "how": "最后一句回到开头的钩子，形成闭环", "example": "开头：剪辑难的不是节奏；结尾：所以先做一条能看的", "avoid": "结尾另起话题", "tags": ["节奏", "结构", "结尾"], "platforms": ["douyin", "bilibili"] },
-  { "id": "pace-peak", "cat": "节奏", "name": "结尾前小高潮", "when": "30 秒以上的内容", "how": "倒数第二屏给最有冲击力的一句，再收尾", "example": "「顺序反了，账号就废了」放在最后两屏", "avoid": "把最强的放在开头之后就没下文", "tags": ["节奏", "留存"], "platforms": ["douyin"] },
-
-  { "id": "sub-ten-chars", "cat": "字幕", "name": "一行十字", "when": "所有竖屏视频", "how": "每行 ≤ 10 个汉字，最多 4 行；超出就砍文案", "example": "「剪辑难的 / 不是节奏 / 是取舍」", "avoid": "一行 20 字，手机上根本看不清", "tags": ["字幕", "可读性"], "platforms": ["douyin", "kuaishou", "xiaohongshu"] },
-  { "id": "sub-highlight", "cat": "字幕", "name": "关键词高亮", "when": "每条视频都用", "how": "整条只高亮 1~2 处，选最反常识的那个词", "example": "剪辑难的<em>不是</em>节奏", "avoid": "满屏都是高亮，等于没有重点", "tags": ["字幕", "视觉"], "platforms": ["douyin", "kuaishou"] },
-  { "id": "sub-karaoke", "cat": "字幕", "name": "逐字跟读", "when": "有配音的口播", "how": "字随着人声逐个亮起，比整句出现更有跟读感", "example": "念到哪个字，哪个字变亮", "avoid": "逐字太快或太慢，跟人声不同步会很难受", "tags": ["字幕", "配音"], "platforms": ["douyin", "kuaishou"] },
-  { "id": "sub-number-alone", "cat": "字幕", "name": "数字单独成屏", "when": "关键数据", "how": "把数字放大单独一屏，周围留白", "example": "「10 倍」两个字占满一屏", "avoid": "数字埋在长句里，冲击力全无", "tags": ["字幕", "视觉"], "platforms": ["douyin"] },
-  { "id": "sub-no-wall", "cat": "字幕", "name": "禁止文字墙", "when": "通用", "how": "一屏不超过 25 个汉字（标题+副标题合计）", "example": "标题 9 字 + 副标题 12 字", "avoid": "整段文案直接贴上去", "tags": ["字幕", "可读性"], "platforms": ["douyin", "kuaishou", "xiaohongshu"] },
-
-  { "id": "vis-bigtype", "cat": "视觉", "name": "大字报", "when": "观点、金句", "how": "标题 100~132px，占屏宽 70%~90%", "example": "8 个字撑满一屏", "avoid": "字号太小，缩在中间一小块", "tags": ["视觉", "排版"], "platforms": ["douyin", "kuaishou"] },
-  { "id": "vis-contrast", "cat": "视觉", "name": "对比分屏", "when": "前后对比、错误 vs 正确", "how": "上下或左右各一半，同一位置放对比项", "example": "左边：铺垫 30 秒；右边：直接给结论", "avoid": "两边风格不一致，看着累", "tags": ["视觉", "对比"], "platforms": ["douyin", "bilibili"] },
-  { "id": "vis-progress", "cat": "视觉", "name": "进度暗示", "when": "多条内容并列", "how": "用编号/圆点暗示还剩几条，拉完播", "example": "第 2 条 / 共 3 条", "avoid": "原标题里已有数字就不要重复", "tags": ["视觉", "留存"], "platforms": ["douyin", "kuaishou"] },
-  { "id": "vis-motion", "cat": "视觉", "name": "背景微动", "when": "静态文字页", "how": "背景做极慢的流动/缩放（1~2%），避免画面死板", "example": "光晕缓慢旋转 + 网格轻微位移", "avoid": "动得太快，抢文字注意力", "tags": ["视觉", "动效"], "platforms": ["douyin", "kuaishou"] },
-  { "id": "vis-restraint", "cat": "视觉", "name": "色彩克制", "when": "通用", "how": "一个主色 + 中性色，高亮只用主色", "example": "深底 + 白字 + 蓝色高亮", "avoid": "三种以上彩色，廉价感", "tags": ["视觉", "配色"], "platforms": ["douyin", "xiaohongshu"] },
-  { "id": "vis-safe", "cat": "视觉", "name": "安全区", "when": "竖屏", "how": "内容避开底部 380px（平台 UI）、右侧 140px（点赞栏）、顶部 260px", "example": "左右 96/140，上下 260/380", "avoid": "字压在点赞按钮或文案区上", "tags": ["视觉", "平台"], "platforms": ["douyin", "kuaishou", "xiaohongshu"] },
-
-  { "id": "aud-bgm-level", "cat": "声音", "name": "BGM 电平", "when": "所有带人声的视频", "how": "音乐垫在 -30~-34 dB，人声 -14~-18 dB", "example": "音乐只在句子之间听得清", "avoid": "音乐压过人声，观众听不清内容", "tags": ["声音", "混音"], "platforms": ["douyin", "kuaishou", "bilibili"] },
-  { "id": "aud-ducking", "cat": "声音", "name": "人声闪避", "when": "口播 + BGM", "how": "说话时音乐自动压低，停顿处回弹（sidechain ducking）", "example": "threshold 0.02 / ratio 12 / release 300ms", "avoid": "音乐从头到尾一个音量", "tags": ["声音", "混音"], "platforms": ["douyin", "kuaishou", "bilibili"] },
-  { "id": "aud-sfx", "cat": "声音", "name": "音效点缀", "when": "转场、数字出现", "how": "一条视频最多 2~3 个音效，用同一种音色", "example": "数字弹出时「叮」一声", "avoid": "每个转场都加音效，廉价", "tags": ["声音", "细节"], "platforms": ["douyin"] },
-  { "id": "aud-rhythm", "cat": "声音", "name": "语速控制", "when": "口播", "how": "正文 4~5 字/秒，重点句降到 3 字/秒", "example": "关键句故意慢下来", "avoid": "全程一个语速，听不出重点", "tags": ["声音", "配音"], "platforms": ["douyin", "kuaishou"] },
-  { "id": "aud-silence", "cat": "声音", "name": "静音一拍", "when": "转折前", "how": "在转折点留 0.5 秒纯静音（音乐也停）", "example": "「但真正的问题在后面」→ 静 → 下一句", "avoid": "静音超过 1 秒会被判卡顿", "tags": ["声音", "节奏"], "platforms": ["douyin", "bilibili"] },
-
-  { "id": "end-quote", "cat": "结尾", "name": "金句收尾", "when": "通用", "how": "最后一句可被记住、可被引用", "example": "先做一条能看的，再想一天十条", "avoid": "结尾说「感谢观看」「点赞关注」", "tags": ["结尾", "记忆点"], "platforms": ["douyin", "kuaishou", "bilibili"] },
-  { "id": "end-question", "cat": "结尾", "name": "提问互动", "when": "想拉评论", "how": "提一个具体、好回答的问题", "example": "你卡在哪一步？", "avoid": "「你怎么看」太宽泛，没人回答", "tags": ["结尾", "互动"], "platforms": ["douyin", "xiaohongshu"] },
-  { "id": "end-series", "cat": "结尾", "name": "系列预告", "when": "做系列内容", "how": "一句预告下一条讲什么，形成追更", "example": "下一期讲钩子怎么写", "avoid": "预告了但不做", "tags": ["结尾", "留存"], "platforms": ["douyin", "bilibili"] },
-  { "id": "end-no-thanks", "cat": "结尾", "name": "不要客套", "when": "通用", "how": "删掉所有「感谢观看/记得关注」", "example": "直接停在最有力量的那句", "avoid": "客套会让完播率掉最后 3 秒", "tags": ["结尾", "反例"], "platforms": ["douyin", "kuaishou", "xiaohongshu"] },
-
-  { "id": "plat-vertical", "cat": "平台", "name": "竖屏构图", "when": "抖音/快手/小红书", "how": "9:16 或 3:4，主体居中偏上，下方留 UI 空间", "example": "1080×1920", "avoid": "横屏素材直接裁成竖屏，人物被切一半", "tags": ["平台", "构图"], "platforms": ["douyin", "kuaishou", "xiaohongshu"] },
-  { "id": "plat-horizontal", "cat": "平台", "name": "横屏构图", "when": "B站/微博", "how": "16:9，信息密度可以更高，字可以更小", "example": "1920×1080", "avoid": "把竖屏视频加黑边硬塞进去", "tags": ["平台", "构图"], "platforms": ["bilibili", "weibo"] },
-  { "id": "plat-title", "cat": "平台", "name": "标题长度", "when": "发布时", "how": "抖音 ≤30 字、视频号 ≤16 字、小红书 ≤20 字、B站 ≤80 字", "example": "钩子放在前 12 个字里", "avoid": "标题太长被截断，钩子看不到", "tags": ["平台", "发布"], "platforms": ["douyin", "shipinhao", "xiaohongshu", "bilibili"] },
-  { "id": "plat-topics", "cat": "平台", "name": "话题数量", "when": "发布时", "how": "抖音 3~5 个、小红书 5~10 个、B站 2~3 个", "example": "1 个大词 + 2 个精准词", "avoid": "堆 10 个不相关话题，会被判堆砌", "tags": ["平台", "发布"], "platforms": ["douyin", "xiaohongshu", "bilibili"] },
-
-  { "id": "copy-plain", "cat": "文案", "name": "说人话", "when": "所有口播文案", "how": "写成你平时说话的样子，短句，一句一个意思；念一遍，拗口就改", "example": "「这条我剪了三版，前两版都不行」", "avoid": "「经过多次迭代优化，最终产出了较为理想的版本」", "tags": ["文案", "口语"], "platforms": ["douyin", "kuaishou", "xiaohongshu"] },
-  { "id": "copy-concrete", "cat": "文案", "name": "具体代替抽象", "when": "讲道理、讲方法时", "how": "把抽象词换成能看见的动作、数字、场景", "example": "「删掉一半空镜，完播从 12% 到 31%」", "avoid": "「提升内容质量可以获得更好的数据表现」", "tags": ["文案", "具体"], "platforms": ["douyin", "kuaishou"] },
-  { "id": "copy-no-ai-tone", "cat": "文案", "name": "去掉 AI 腔", "when": "通用", "how": "删掉这些词：其实、本质上、换句话说、首先/其次、不仅而且、值得注意、让我们、综上", "example": "「剪辑难的不是节奏，是取舍」→「难的不是剪得快，是敢删」", "avoid": "「本质上，这其中蕴含着深刻的逻轴」这类腔调", "tags": ["文案", "AI腔"], "platforms": ["douyin", "kuaishou", "xiaohongshu"] },
-  { "id": "copy-short-sentence", "cat": "文案", "name": "短句", "when": "口播", "how": "一句不超过 20 字；超过就断成两句，用逗号改成句号", "example": "「我删了三分钟。剩下三十秒。」", "avoid": "一句话里套三个从句，观众听不过来", "tags": ["文案", "节奏"], "platforms": ["douyin", "kuaishou"] },
-  { "id": "copy-you", "cat": "文案", "name": "对「你」说", "when": "通用", "how": "用「你」不用「用户/大家/各位」；观众感觉被点名", "example": "「你是不是也这样剪的？」", "avoid": "「用户在使用过程中常常会出现…」", "tags": ["文案", "人称"], "platforms": ["douyin", "kuaishou", "xiaohongshu"] },
-  { "id": "copy-one-idea", "cat": "文案", "name": "一句一意", "when": "通用", "how": "一屏只讲一件事；想讲两件就拆两屏", "example": "屏 1：问题；屏 2：原因；屏 3：做法", "avoid": "一屏里又讲原因又讲方法", "tags": ["文案", "结构"], "platforms": ["douyin", "kuaishou", "bilibili"] }
+  {
+    "id": "hook-contrarian",
+    "cat": "钩子",
+    "name": "反常识钩子",
+    "when": "知识/观点类，开头必须立刻抓人",
+    "how": "先给结论再解释。句式：X 难的其实不是 A，是 B",
+    "example": "剪辑难的不是节奏，是取舍",
+    "avoid": "不要先自我介绍、不要铺垫背景",
+    "tags": [
+      "开头",
+      "3秒",
+      "留存"
+    ],
+    "platforms": [
+      "douyin",
+      "kuaishou",
+      "xiaohongshu"
+    ]
+  },
+  {
+    "id": "hook-number",
+    "cat": "钩子",
+    "name": "数字反差",
+    "when": "有可量化对比的选题",
+    "how": "用一个具体数字制造落差：差 10 倍 / 3 个月 / 一条 vs 十条",
+    "example": "同一个选题，只换前 3 秒，播放差 10 倍",
+    "avoid": "不要用约数、不要说“很多”",
+    "tags": [
+      "开头",
+      "数字",
+      "可信度"
+    ],
+    "platforms": [
+      "douyin",
+      "kuaishou"
+    ]
+  },
+  {
+    "id": "hook-callout",
+    "cat": "钩子",
+    "name": "身份点名",
+    "when": "目标人群明确的干货",
+    "how": "直接点名受众处境：剪了三个月还没人看、做号半年没起色",
+    "example": "剪了三个月还没人看，问题不在手速",
+    "avoid": "不要泛化成“很多人”",
+    "tags": [
+      "开头",
+      "共鸣",
+      "精准"
+    ],
+    "platforms": [
+      "douyin",
+      "xiaohongshu"
+    ]
+  },
+  {
+    "id": "hook-results-first",
+    "cat": "钩子",
+    "name": "结果前置",
+    "when": "教程、过程类内容",
+    "how": "第一屏直接放成品/结果，第二屏才说怎么做",
+    "example": "先给你看结果，再说怎么做的",
+    "avoid": "不要按时间顺序从头讲",
+    "tags": [
+      "开头",
+      "教程",
+      "完播"
+    ],
+    "platforms": [
+      "douyin",
+      "bilibili"
+    ]
+  },
+  {
+    "id": "hook-gap",
+    "cat": "钩子",
+    "name": "悬念缺口",
+    "when": "需要拉完播的叙事类",
+    "how": "抛一个未闭合的信息：但真正的问题在后面",
+    "example": "这两个数据都对，可结论是反的",
+    "avoid": "缺口不能太大，3 屏内必须兑现",
+    "tags": [
+      "开头",
+      "悬念",
+      "完播"
+    ],
+    "platforms": [
+      "douyin",
+      "bilibili"
+    ]
+  },
+  {
+    "id": "struct-total",
+    "cat": "结构",
+    "name": "总分总",
+    "when": "通用，最稳的结构",
+    "how": "结论 → 3 个支撑点 → 回到结论",
+    "example": "反常识 1/2/3 → 所以先做一条能看的",
+    "avoid": "支撑点超过 3 个就散",
+    "tags": [
+      "结构",
+      "通用"
+    ],
+    "platforms": [
+      "douyin",
+      "kuaishou",
+      "bilibili"
+    ]
+  },
+  {
+    "id": "struct-qae",
+    "cat": "结构",
+    "name": "问题-答案-证据",
+    "when": "答疑、纠错类",
+    "how": "提出问题 → 直接给答案 → 给一个证据/案例",
+    "example": "为什么没人看？不是内容差，是不会开头。比如...",
+    "avoid": "证据不要超过 2 个，会拖",
+    "tags": [
+      "结构",
+      "干货"
+    ],
+    "platforms": [
+      "douyin",
+      "xiaohongshu"
+    ]
+  },
+  {
+    "id": "struct-three",
+    "cat": "结构",
+    "name": "三步法",
+    "when": "教程、方法论",
+    "how": "拆成 3 步，每步一屏，步与步之间用一个动词串起来",
+    "example": "选题 → 钩子 → 节奏",
+    "avoid": "步骤不要超过 4 步，观众记不住",
+    "tags": [
+      "结构",
+      "教程"
+    ],
+    "platforms": [
+      "douyin",
+      "bilibili"
+    ]
+  },
+  {
+    "id": "struct-contrast",
+    "cat": "结构",
+    "name": "对比论证",
+    "when": "要说服观众改变做法",
+    "how": "错误做法 vs 正确做法，同一场景下左右/前后对照",
+    "example": "同一句文案，念得快和念得慢，完播差一倍",
+    "avoid": "只讲正确做法、不讲错误做法，说服力减半",
+    "tags": [
+      "结构",
+      "说服"
+    ],
+    "platforms": [
+      "douyin",
+      "bilibili"
+    ]
+  },
+  {
+    "id": "struct-arc",
+    "cat": "结构",
+    "name": "故事弧",
+    "when": "情绪、经历、案例类",
+    "how": "困境 → 转折 → 结果，每段一屏",
+    "example": "起号三个月没流量 → 改了开头 → 第一条破万",
+    "avoid": "不要流水账，只留一个转折点",
+    "tags": [
+      "结构",
+      "情绪"
+    ],
+    "platforms": [
+      "douyin",
+      "xiaohongshu",
+      "bilibili"
+    ]
+  },
+  {
+    "id": "struct-list",
+    "cat": "结构",
+    "name": "清单体",
+    "when": "快速给信息量",
+    "how": "标题报数：3 个、5 条、7 个，然后逐条给",
+    "example": "三条剪辑铁律，第二条最容易被忽略",
+    "avoid": "条数要和内容对得上，凑数会被识破",
+    "tags": [
+      "结构",
+      "信息密度"
+    ],
+    "platforms": [
+      "douyin",
+      "xiaohongshu"
+    ]
+  },
+  {
+    "id": "pace-one-line",
+    "cat": "节奏",
+    "name": "一屏一句",
+    "when": "口播类默认节奏",
+    "how": "一句话一屏，念完就切；单屏 2.5~4 秒",
+    "example": "每一屏只有一个信息点",
+    "avoid": "一屏塞两句话，观众来不及读",
+    "tags": [
+      "节奏",
+      "口播"
+    ],
+    "platforms": [
+      "douyin",
+      "kuaishou"
+    ]
+  },
+  {
+    "id": "pace-fast-cut",
+    "cat": "节奏",
+    "name": "快切加速",
+    "when": "高潮段、清单段",
+    "how": "连续 3~5 屏压到 1.5~2 秒，制造密度感",
+    "example": "三条铁律连续快切，最后一条慢下来",
+    "avoid": "全片都快切，观众会累",
+    "tags": [
+      "节奏",
+      "剪辑"
+    ],
+    "platforms": [
+      "douyin",
+      "kuaishou"
+    ]
+  },
+  {
+    "id": "pace-pause",
+    "cat": "节奏",
+    "name": "留白停顿",
+    "when": "金句、结论之后",
+    "how": "说完重点留 0.6~1 秒空镜或纯文字，让信息落地",
+    "example": "「先做一条能看的」→ 停 1 秒 → 下一句",
+    "avoid": "每句都停，节奏会散",
+    "tags": [
+      "节奏",
+      "呼吸感"
+    ],
+    "platforms": [
+      "douyin",
+      "bilibili"
+    ]
+  },
+  {
+    "id": "pace-build",
+    "cat": "节奏",
+    "name": "递进加速",
+    "when": "论证类，要推向结论",
+    "how": "每屏比上一屏短 0.3~0.5 秒，最后一句最慢",
+    "example": "4s → 3.5s → 3s → 停顿 → 慢收",
+    "avoid": "全程匀速，没有推背感",
+    "tags": [
+      "节奏",
+      "张力"
+    ],
+    "platforms": [
+      "douyin",
+      "bilibili"
+    ]
+  },
+  {
+    "id": "pace-callback",
+    "cat": "节奏",
+    "name": "钩子回扣",
+    "when": "结尾要收得漂亮",
+    "how": "最后一句回到开头的钩子，形成闭环",
+    "example": "开头：剪辑难的不是节奏；结尾：所以先做一条能看的",
+    "avoid": "结尾另起话题",
+    "tags": [
+      "节奏",
+      "结构",
+      "结尾"
+    ],
+    "platforms": [
+      "douyin",
+      "bilibili"
+    ]
+  },
+  {
+    "id": "pace-peak",
+    "cat": "节奏",
+    "name": "结尾前小高潮",
+    "when": "30 秒以上的内容",
+    "how": "倒数第二屏给最有冲击力的一句，再收尾",
+    "example": "「顺序反了，账号就废了」放在最后两屏",
+    "avoid": "把最强的放在开头之后就没下文",
+    "tags": [
+      "节奏",
+      "留存"
+    ],
+    "platforms": [
+      "douyin"
+    ]
+  },
+  {
+    "id": "sub-ten-chars",
+    "cat": "字幕",
+    "name": "一行十字",
+    "when": "所有竖屏视频",
+    "how": "每行 ≤ 10 个汉字，最多 4 行；超出就砍文案",
+    "example": "「剪辑难的 / 不是节奏 / 是取舍」",
+    "avoid": "一行 20 字，手机上根本看不清",
+    "tags": [
+      "字幕",
+      "可读性"
+    ],
+    "platforms": [
+      "douyin",
+      "kuaishou",
+      "xiaohongshu"
+    ]
+  },
+  {
+    "id": "sub-highlight",
+    "cat": "字幕",
+    "name": "关键词高亮",
+    "when": "每条视频都用",
+    "how": "整条只高亮 1~2 处，选最反常识的那个词",
+    "example": "剪辑难的<em>不是</em>节奏",
+    "avoid": "满屏都是高亮，等于没有重点",
+    "tags": [
+      "字幕",
+      "视觉"
+    ],
+    "platforms": [
+      "douyin",
+      "kuaishou"
+    ]
+  },
+  {
+    "id": "sub-karaoke",
+    "cat": "字幕",
+    "name": "逐字跟读",
+    "when": "有配音的口播",
+    "how": "字随着人声逐个亮起，比整句出现更有跟读感",
+    "example": "念到哪个字，哪个字变亮",
+    "avoid": "逐字太快或太慢，跟人声不同步会很难受",
+    "tags": [
+      "字幕",
+      "配音"
+    ],
+    "platforms": [
+      "douyin",
+      "kuaishou"
+    ]
+  },
+  {
+    "id": "sub-number-alone",
+    "cat": "字幕",
+    "name": "数字单独成屏",
+    "when": "关键数据",
+    "how": "把数字放大单独一屏，周围留白",
+    "example": "「10 倍」两个字占满一屏",
+    "avoid": "数字埋在长句里，冲击力全无",
+    "tags": [
+      "字幕",
+      "视觉"
+    ],
+    "platforms": [
+      "douyin"
+    ]
+  },
+  {
+    "id": "sub-no-wall",
+    "cat": "字幕",
+    "name": "禁止文字墙",
+    "when": "通用",
+    "how": "一屏不超过 25 个汉字（标题+副标题合计）",
+    "example": "标题 9 字 + 副标题 12 字",
+    "avoid": "整段文案直接贴上去",
+    "tags": [
+      "字幕",
+      "可读性"
+    ],
+    "platforms": [
+      "douyin",
+      "kuaishou",
+      "xiaohongshu"
+    ]
+  },
+  {
+    "id": "vis-bigtype",
+    "cat": "视觉",
+    "name": "大字报",
+    "when": "观点、金句",
+    "how": "标题 100~132px，占屏宽 70%~90%",
+    "example": "8 个字撑满一屏",
+    "avoid": "字号太小，缩在中间一小块",
+    "tags": [
+      "视觉",
+      "排版"
+    ],
+    "platforms": [
+      "douyin",
+      "kuaishou"
+    ]
+  },
+  {
+    "id": "vis-contrast",
+    "cat": "视觉",
+    "name": "对比分屏",
+    "when": "前后对比、错误 vs 正确",
+    "how": "上下或左右各一半，同一位置放对比项",
+    "example": "左边：铺垫 30 秒；右边：直接给结论",
+    "avoid": "两边风格不一致，看着累",
+    "tags": [
+      "视觉",
+      "对比"
+    ],
+    "platforms": [
+      "douyin",
+      "bilibili"
+    ]
+  },
+  {
+    "id": "vis-progress",
+    "cat": "视觉",
+    "name": "进度暗示",
+    "when": "多条内容并列",
+    "how": "用编号/圆点暗示还剩几条，拉完播",
+    "example": "第 2 条 / 共 3 条",
+    "avoid": "原标题里已有数字就不要重复",
+    "tags": [
+      "视觉",
+      "留存"
+    ],
+    "platforms": [
+      "douyin",
+      "kuaishou"
+    ]
+  },
+  {
+    "id": "vis-motion",
+    "cat": "视觉",
+    "name": "背景微动",
+    "when": "静态文字页",
+    "how": "背景做极慢的流动/缩放（1~2%），避免画面死板",
+    "example": "光晕缓慢旋转 + 网格轻微位移",
+    "avoid": "动得太快，抢文字注意力",
+    "tags": [
+      "视觉",
+      "动效"
+    ],
+    "platforms": [
+      "douyin",
+      "kuaishou"
+    ]
+  },
+  {
+    "id": "vis-restraint",
+    "cat": "视觉",
+    "name": "色彩克制",
+    "when": "通用",
+    "how": "一个主色 + 中性色，高亮只用主色",
+    "example": "深底 + 白字 + 蓝色高亮",
+    "avoid": "三种以上彩色，廉价感",
+    "tags": [
+      "视觉",
+      "配色"
+    ],
+    "platforms": [
+      "douyin",
+      "xiaohongshu"
+    ]
+  },
+  {
+    "id": "vis-safe",
+    "cat": "视觉",
+    "name": "安全区",
+    "when": "竖屏",
+    "how": "内容避开底部 380px（平台 UI）、右侧 140px（点赞栏）、顶部 260px",
+    "example": "左右 96/140，上下 260/380",
+    "avoid": "字压在点赞按钮或文案区上",
+    "tags": [
+      "视觉",
+      "平台"
+    ],
+    "platforms": [
+      "douyin",
+      "kuaishou",
+      "xiaohongshu"
+    ]
+  },
+  {
+    "id": "aud-bgm-level",
+    "cat": "声音",
+    "name": "BGM 电平",
+    "when": "所有带人声的视频",
+    "how": "音乐垫在 -30~-34 dB，人声 -14~-18 dB",
+    "example": "音乐只在句子之间听得清",
+    "avoid": "音乐压过人声，观众听不清内容",
+    "tags": [
+      "声音",
+      "混音"
+    ],
+    "platforms": [
+      "douyin",
+      "kuaishou",
+      "bilibili"
+    ]
+  },
+  {
+    "id": "aud-ducking",
+    "cat": "声音",
+    "name": "人声闪避",
+    "when": "口播 + BGM",
+    "how": "说话时音乐自动压低，停顿处回弹（sidechain ducking）",
+    "example": "threshold 0.02 / ratio 12 / release 300ms",
+    "avoid": "音乐从头到尾一个音量",
+    "tags": [
+      "声音",
+      "混音"
+    ],
+    "platforms": [
+      "douyin",
+      "kuaishou",
+      "bilibili"
+    ]
+  },
+  {
+    "id": "aud-sfx",
+    "cat": "声音",
+    "name": "音效点缀",
+    "when": "转场、数字出现",
+    "how": "一条视频最多 2~3 个音效，用同一种音色",
+    "example": "数字弹出时「叮」一声",
+    "avoid": "每个转场都加音效，廉价",
+    "tags": [
+      "声音",
+      "细节"
+    ],
+    "platforms": [
+      "douyin"
+    ]
+  },
+  {
+    "id": "aud-rhythm",
+    "cat": "声音",
+    "name": "语速控制",
+    "when": "口播",
+    "how": "正文 4~5 字/秒，重点句降到 3 字/秒",
+    "example": "关键句故意慢下来",
+    "avoid": "全程一个语速，听不出重点",
+    "tags": [
+      "声音",
+      "配音"
+    ],
+    "platforms": [
+      "douyin",
+      "kuaishou"
+    ]
+  },
+  {
+    "id": "aud-silence",
+    "cat": "声音",
+    "name": "静音一拍",
+    "when": "转折前",
+    "how": "在转折点留 0.5 秒纯静音（音乐也停）",
+    "example": "「但真正的问题在后面」→ 静 → 下一句",
+    "avoid": "静音超过 1 秒会被判卡顿",
+    "tags": [
+      "声音",
+      "节奏"
+    ],
+    "platforms": [
+      "douyin",
+      "bilibili"
+    ]
+  },
+  {
+    "id": "end-quote",
+    "cat": "结尾",
+    "name": "金句收尾",
+    "when": "通用",
+    "how": "最后一句可被记住、可被引用",
+    "example": "先做一条能看的，再想一天十条",
+    "avoid": "结尾说「感谢观看」「点赞关注」",
+    "tags": [
+      "结尾",
+      "记忆点"
+    ],
+    "platforms": [
+      "douyin",
+      "kuaishou",
+      "bilibili"
+    ]
+  },
+  {
+    "id": "end-question",
+    "cat": "结尾",
+    "name": "提问互动",
+    "when": "想拉评论",
+    "how": "提一个具体、好回答的问题",
+    "example": "你卡在哪一步？",
+    "avoid": "「你怎么看」太宽泛，没人回答",
+    "tags": [
+      "结尾",
+      "互动"
+    ],
+    "platforms": [
+      "douyin",
+      "xiaohongshu"
+    ]
+  },
+  {
+    "id": "end-series",
+    "cat": "结尾",
+    "name": "系列预告",
+    "when": "做系列内容",
+    "how": "一句预告下一条讲什么，形成追更",
+    "example": "下一期讲钩子怎么写",
+    "avoid": "预告了但不做",
+    "tags": [
+      "结尾",
+      "留存"
+    ],
+    "platforms": [
+      "douyin",
+      "bilibili"
+    ]
+  },
+  {
+    "id": "end-no-thanks",
+    "cat": "结尾",
+    "name": "不要客套",
+    "when": "通用",
+    "how": "删掉所有「感谢观看/记得关注」",
+    "example": "直接停在最有力量的那句",
+    "avoid": "客套会让完播率掉最后 3 秒",
+    "tags": [
+      "结尾",
+      "反例"
+    ],
+    "platforms": [
+      "douyin",
+      "kuaishou",
+      "xiaohongshu"
+    ]
+  },
+  {
+    "id": "plat-vertical",
+    "cat": "平台",
+    "name": "竖屏构图",
+    "when": "抖音/快手/小红书",
+    "how": "9:16 或 3:4，主体居中偏上，下方留 UI 空间",
+    "example": "1080×1920",
+    "avoid": "横屏素材直接裁成竖屏，人物被切一半",
+    "tags": [
+      "平台",
+      "构图"
+    ],
+    "platforms": [
+      "douyin",
+      "kuaishou",
+      "xiaohongshu"
+    ]
+  },
+  {
+    "id": "plat-horizontal",
+    "cat": "平台",
+    "name": "横屏构图",
+    "when": "B站/微博",
+    "how": "16:9，信息密度可以更高，字可以更小",
+    "example": "1920×1080",
+    "avoid": "把竖屏视频加黑边硬塞进去",
+    "tags": [
+      "平台",
+      "构图"
+    ],
+    "platforms": [
+      "bilibili",
+      "weibo"
+    ]
+  },
+  {
+    "id": "plat-title",
+    "cat": "平台",
+    "name": "标题长度",
+    "when": "发布时",
+    "how": "抖音 ≤30 字、视频号 ≤16 字、小红书 ≤20 字、B站 ≤80 字",
+    "example": "钩子放在前 12 个字里",
+    "avoid": "标题太长被截断，钩子看不到",
+    "tags": [
+      "平台",
+      "发布"
+    ],
+    "platforms": [
+      "douyin",
+      "shipinhao",
+      "xiaohongshu",
+      "bilibili"
+    ]
+  },
+  {
+    "id": "plat-topics",
+    "cat": "平台",
+    "name": "话题数量",
+    "when": "发布时",
+    "how": "抖音 3~5 个、小红书 5~10 个、B站 2~3 个",
+    "example": "1 个大词 + 2 个精准词",
+    "avoid": "堆 10 个不相关话题，会被判堆砌",
+    "tags": [
+      "平台",
+      "发布"
+    ],
+    "platforms": [
+      "douyin",
+      "xiaohongshu",
+      "bilibili"
+    ]
+  },
+  {
+    "id": "copy-plain",
+    "cat": "文案",
+    "name": "说人话",
+    "when": "所有口播文案",
+    "how": "写成你平时说话的样子，短句，一句一个意思；念一遍，拗口就改",
+    "example": "「这条我剪了三版，前两版都不行」",
+    "avoid": "「经过多次迭代优化，最终产出了较为理想的版本」",
+    "tags": [
+      "文案",
+      "口语"
+    ],
+    "platforms": [
+      "douyin",
+      "kuaishou",
+      "xiaohongshu"
+    ]
+  },
+  {
+    "id": "copy-concrete",
+    "cat": "文案",
+    "name": "具体代替抽象",
+    "when": "讲道理、讲方法时",
+    "how": "把抽象词换成能看见的动作、数字、场景",
+    "example": "「删掉一半空镜，完播从 12% 到 31%」",
+    "avoid": "「提升内容质量可以获得更好的数据表现」",
+    "tags": [
+      "文案",
+      "具体"
+    ],
+    "platforms": [
+      "douyin",
+      "kuaishou"
+    ]
+  },
+  {
+    "id": "copy-no-ai-tone",
+    "cat": "文案",
+    "name": "去掉 AI 腔",
+    "when": "通用",
+    "how": "删掉这些词：其实、本质上、换句话说、首先/其次、不仅而且、值得注意、让我们、综上",
+    "example": "「剪辑难的不是节奏，是取舍」→「难的不是剪得快，是敢删」",
+    "avoid": "「本质上，这其中蕴含着深刻的逻轴」这类腔调",
+    "tags": [
+      "文案",
+      "AI腔"
+    ],
+    "platforms": [
+      "douyin",
+      "kuaishou",
+      "xiaohongshu"
+    ]
+  },
+  {
+    "id": "copy-short-sentence",
+    "cat": "文案",
+    "name": "短句",
+    "when": "口播",
+    "how": "一句不超过 20 字；超过就断成两句，用逗号改成句号",
+    "example": "「我删了三分钟。剩下三十秒。」",
+    "avoid": "一句话里套三个从句，观众听不过来",
+    "tags": [
+      "文案",
+      "节奏"
+    ],
+    "platforms": [
+      "douyin",
+      "kuaishou"
+    ]
+  },
+  {
+    "id": "copy-you",
+    "cat": "文案",
+    "name": "对「你」说",
+    "when": "通用",
+    "how": "用「你」不用「用户/大家/各位」；观众感觉被点名",
+    "example": "「你是不是也这样剪的？」",
+    "avoid": "「用户在使用过程中常常会出现…」",
+    "tags": [
+      "文案",
+      "人称"
+    ],
+    "platforms": [
+      "douyin",
+      "kuaishou",
+      "xiaohongshu"
+    ]
+  },
+  {
+    "id": "copy-one-idea",
+    "cat": "文案",
+    "name": "一句一意",
+    "when": "通用",
+    "how": "一屏只讲一件事；想讲两件就拆两屏",
+    "example": "屏 1：问题；屏 2：原因；屏 3：做法",
+    "avoid": "一屏里又讲原因又讲方法",
+    "tags": [
+      "文案",
+      "结构"
+    ],
+    "platforms": [
+      "douyin",
+      "kuaishou",
+      "bilibili"
+    ]
+  },
+  {
+    "id": "visual-light-default",
+    "cat": "视觉",
+    "name": "亮底优先",
+    "when": "口播/观点/知识类，占九成场景",
+    "how": "暖白或浅灰纸底 + 深墨字 + 一个强调色（红/赭）。暗底只留给悬疑、夜戏、科技感特写",
+    "example": "#f7f3ea 底 + #171514 字 + #b3402a 强调",
+    "avoid": "不要默认黑底+蓝紫发光，那是 2018 年的 PPT 审美，刷到就想划走",
+    "platforms": [
+      "douyin",
+      "kuaishou",
+      "xiaohongshu"
+    ],
+    "tags": [
+      "配色",
+      "背景",
+      "审美"
+    ]
+  },
+  {
+    "id": "visual-type-scale",
+    "cat": "视觉",
+    "name": "只留两级字号",
+    "when": "任何竖屏",
+    "how": "标题 96~128px，副标题 44~50px，其余一律 26px 以下。级差要大到一眼分得清主次",
+    "example": "标题 120 / 副标 46 / 角标 24",
+    "avoid": "不要四五种字号混排，看着像没排版",
+    "platforms": [
+      "douyin",
+      "kuaishou",
+      "bilibili"
+    ],
+    "tags": [
+      "字体",
+      "层级",
+      "排版"
+    ]
+  },
+  {
+    "id": "visual-no-gradient-glow",
+    "cat": "视觉",
+    "name": "别用发光和渐变大标题",
+    "when": "所有平台",
+    "how": "字用实色，重点用颜色区分，不用阴影发光。要层次靠留白和字号，不靠特效",
+    "example": "重点词换色，而不是加霓虹",
+    "avoid": "蓝紫渐变+外发光=廉价感，一看就是模板站产物",
+    "platforms": [
+      "douyin",
+      "xiaohongshu"
+    ],
+    "tags": [
+      "配色",
+      "特效",
+      "审美"
+    ]
+  },
+  {
+    "id": "sub-always-on",
+    "cat": "字幕",
+    "name": "字幕必须常驻",
+    "when": "所有口播视频",
+    "how": "底部固定字幕条，一句一行，跟着口播逐句出现，当前句用强调色。字号要大到地铁上也能看清",
+    "example": "\"先剪一条你自己愿意看完的\" 逐句高亮",
+    "avoid": "不要没字幕、不要整段一起出现、不要小到 20px",
+    "platforms": [
+      "douyin",
+      "kuaishou",
+      "xiaohongshu",
+      "bilibili"
+    ],
+    "tags": [
+      "字幕",
+      "可看性",
+      "完播"
+    ]
+  },
+  {
+    "id": "voice-natural",
+    "cat": "声音",
+    "name": "配音要像人说话",
+    "when": "所有配音",
+    "how": "语速放慢 5%~8%，句尾下沉，句子之间留 200~300ms 停顿；短句比长句自然",
+    "example": "\"剪了三个月，还是没人看。\"（停）\"问题不在手速。\"",
+    "avoid": "不要匀速播报腔、不要上扬广告腔、不要一口气念完长句",
+    "platforms": [
+      "douyin",
+      "kuaishou",
+      "bilibili"
+    ],
+    "tags": [
+      "配音",
+      "TTS",
+      "自然度"
+    ]
+  }
 ]

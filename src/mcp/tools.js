@@ -517,7 +517,7 @@ const TOOLS = [
         cast: { type: 'string', description: '配音角色名（见 dyops_voices）。不传则用该账号绑定的默认角色，保证系列内音色一致' },
         music: { type: 'string', enum: ['auto', 'generated', 'none'], description: '默认 auto' },
         music_file: { type: 'string', description: '指定本地音乐文件（优先于 auto）' },
-        template: { type: 'string', description: '预制模板 id，见 dyops_templates。默认 base-anim' },
+        template: { type: 'string', description: '预制模板 id，见 dyops_templates。默认 paper（亮底纸感）；base-anim 是暗色，只在明确要暗色时用' },
         order_id: { type: 'string', description: '关联的制片单 id，可选' },
       },
       required: ['scenes'],
@@ -566,7 +566,7 @@ const TOOLS = [
         fps: Math.min(30, Math.max(24, cfg.production.fps || 30)),
         voice: !!args.voice,
         castName: args.cast || null,
-        templateId: args.template || 'base-anim',
+        templateId: args.template || 'paper',
         music: musicMode !== 'none',
         musicFile,
         // 渲染途中每 15 帧查一次状态：用户一按暂停，这里立刻中断
@@ -914,7 +914,7 @@ const TOOLS = [
     name: 'dyops_templates',
     description:
       '预制模板列表。**不要自己设计版式**——选一个模板，填内容就行。' +
-      '不同模板视觉语言不同，按内容气质选：观点/反常识用 base-anim，人文/书摘用 editorial。',
+      '不同模板视觉语言不同。默认 paper（暖白纸底+大字+底部字幕，适合绝大多数口播观点）；editorial 偏杂志书摘；base-anim 是暗色，只有明确要暗色时才用。',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     async run() {
       const t = require('../templates');

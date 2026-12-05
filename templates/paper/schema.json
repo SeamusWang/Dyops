@@ -1,0 +1,11 @@
+{
+  "id": "paper",
+  "name": "纸感大字",
+  "description": "暖白纸底 + 深墨大字 + 底部字幕条。默认模板，适合绝大多数口播/观点内容，干净不压抑。",
+  "mode": "anim",
+  "size": [1080, 1920],
+  "fps": 30,
+  "default": true,
+  "tags": ["light", "editorial", "subtitle", "default"],
+  "fields": ["kicker", "title", "sub", "vo"]
+}

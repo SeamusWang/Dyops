@@ -233,6 +233,19 @@ async function synthesize({ text, out, persona = {}, engine = 'auto' }) {
   const clean = String(text || '').replace(/\s+/g, ' ').trim();
   if (!clean) throw new Error('TTS 文本为空');
 
+  // 默认给"像人"的读法：语速略慢、句尾下沉、不要播音腔。
+  // 以前各 persona 不带 style，云端就按中性播音腔念，AI 味就是这么来的。
+  const DEFAULT_STYLE =
+    '像跟朋友当面聊天：语速中等偏慢，咬字放松，句尾自然下沉，' +
+    '有轻微的思考和停顿感，不要播音腔、不要上扬的广告腔。';
+  const DEFAULT_RATE = -6;
+
+  persona = {
+    ...persona,
+    style: persona.style || DEFAULT_STYLE,
+    rate_pct: typeof persona.rate_pct === 'number' ? persona.rate_pct : DEFAULT_RATE,
+  };
+
   const provider = persona.provider || (engine !== 'auto' ? engine : null) || 'auto';
   const order =
     provider === 'auto'
