@@ -200,6 +200,7 @@
       </div>
       <div class="daemon-mini" id="daemonMini">—</div>
       <div class="daemon-mini" id="agentMini">—</div>
+      <div class="daemon-mini" id="createMini">—</div>
     </div>
   </aside>
 
@@ -707,6 +708,13 @@ async function loadOverview(){
     $('agentMini').innerHTML=a.alive
       ? `<span style="color:var(--green)">● agent 在线</span> · ${a.mode==='gate'?'等待中':'执行中'}<br>${a.stale_s}s 前心跳`
       : `<span style="color:var(--faint)">○ agent 离线</span><br>${a.at?new Date(a.at).toLocaleTimeString('zh-CN')+' 最后活动':'没有心跳'}`;}
+
+  // 创作开关：跟运行状态绑在一起，别再让用户猜
+  const createOn = d.quota ? undefined : undefined;
+  const cfgCreate = d.create_enabled;
+  $('createMini').innerHTML = (cfgCreate === undefined)
+    ? ''
+    : `创作：<b style="color:${cfgCreate?'var(--green)':'var(--dim)'}">${cfgCreate?'开':'关'}</b>`;
   if(d.daemon){const dm=d.daemon;
     $('daemonMini').innerHTML=dm.running?`守护中 · ${dm.cycles||0} 轮<br>投放 ${dm.next_publish_at?new Date(dm.next_publish_at).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'—'}`:'守护未启动';
     $('s-daemon').innerHTML=dm.running?'<span class="tag ok">运行中</span>':'<span class="tag unknown">未运行</span>';

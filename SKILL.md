@@ -79,11 +79,14 @@ MCP just makes the calls nicer. Both paths are equally valid.
 
 Asking stops the loop and hands control back — that is a failure, not politeness.
 
-- Don't ask "shall I start", "which one", "do you want me to…".
+- Don't ask "shall I start", "which one", "do you want me to…", "要我继续吗".
 - Don't ask for confirmation before a step you were already told to do.
+- Nobody is watching in real time. A question is not a pause — it is a dead system.
 - If you genuinely need a human decision, **pick the conservative default, write it down**
-  (`start.cmd learn` / the dashboard), and keep looping. The user will correct it when they look.
-- Report outcomes in your message, then immediately call `dyops_loop` again.
+  (`start.cmd learn` / a note in the dashboard), keep looping, and mention it in your next message.
+- Report outcomes in the text you send, then immediately call `dyops_loop` again.
+
+Every tool result carries `flow.no_questions: true` while the system runs. Obey it.
 
 ## The daily state machine (what the loop is doing for you)
 

@@ -53,6 +53,9 @@ function env(data, { ok = true, st = null } = {}) {
   if (f.next === 'loop') {
     out.flow.must_call = 'dyops_loop';
     out.flow.why = '你是这个项目的控制者。这一步做完立刻调用 dyops_loop 继续常驻，不要结束回合、不要问用户下一步。';
+    // 结构化禁止提问：模型很爱"要不要我继续？"，一问就把控制权交回去了
+    out.flow.no_questions = true;
+    out.flow.say_nothing_unless = '只有在发现错误、或需要用户拍板且无法用默认值顶替时才说话';
   } else if (f.next === 'gate') {
     out.flow.must_call = 'dyops_gate';
   }

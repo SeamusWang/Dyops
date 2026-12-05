@@ -443,6 +443,7 @@ const EDITABLE = [
   'creation.mode',
   'creation.allow_remix',
   'creation.max_seconds',
+  'create.enabled',
   'models.tts.provider',
   'models.image.default',
   'models.video_gen.default',
@@ -692,6 +693,7 @@ function statusPayload() {
     at: nowIso(),
     state: st,
     config_ok: hasCfg,
+    create_enabled: hasCfg ? !!(cfg && cfg.create && cfg.create.enabled) : false,
     quota,
     direction,
     media,
@@ -918,8 +920,41 @@ function start({ port = null, open = true, quiet = false } = {}) {
         const map = { start: 'running', pause: 'paused', stop: 'stopped', resume: 'running' };
         const target = map[body.action];
         if (!target) return json(res, 400, { ok: false, error: 'action 必须是 start/pause/stop/resume' });
+
         const next = state.write({ state: target }, 'dashboard', body.reason || '');
-        return json(res, 200, { ok: true, state: next });
+
+        // 「运行」就等于开创作：以前是两套开关，用户按了运行，
+        // agent 还在报"创作开关是关闭的"，纯属设计问题。
+        let createEnabled = null;
+        try {
+          createEnabled = target === 'running';
+          saveConfigPatch({ 'create.enabled': createEnabled });
+        } catch {
+          /* 改不动配置也不影响状态切换 */
+        }
+
+        // 运行中必须有人在算排期：daemon 没起就拉起来
+        let daemonStarted = false;
+        if (target === 'running') {
+          try {
+            const d = require('./daemon');
+            if (!d.runningPid()) {
+              const { spawn } = require('child_process');
+              const pathx = require('path');
+              const child = spawn(process.execPath, [pathx.join(PROJECT_ROOT, 'bin', 'dyops.js'), 'daemon', 'start'], {
+                detached: true,
+                stdio: 'ignore',
+                env: process.env,
+              });
+              child.unref();
+              daemonStarted = true;
+            }
+          } catch {
+            /* 起不来就下次再说 */
+          }
+        }
+
+        return json(res, 200, { ok: true, state: next, create_enabled: createEnabled, daemon_started: daemonStarted });
       }
 
       return json(res, 404, { ok: false, error: 'not found' });
