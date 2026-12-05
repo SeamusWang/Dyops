@@ -352,6 +352,10 @@
           <div class="chips" id="nicheChips"></div>
           <div class="hint" id="nicheHint"></div>
         </div>
+        <div class="field" id="discoveredField" style="display:none">
+          <label>agent 发现的候选赛道<span class="help">?<span class="tip">agent 在看热点时自己发现的方向。它不会自动生效，你点"采纳"才进入正式赛道。</span></span></label>
+          <div class="chips" id="discoveredChips"></div>
+        </div>
         <div class="frow" style="align-items:end">
           <div class="field">
             <label>新增赛道</label>
@@ -1023,6 +1027,32 @@ async function loadStrategy(){
   $('exploreVal').textContent=Math.round($('f-explore').value*100)+'%';
   $('f-cap-publish').value=v['quota.publish_per_day']??2;
   $('f-cap-render').value=v['quota.render_per_day']??6;
+
+  // agent 发现的候选赛道
+  const discovered = Array.isArray(v['strategy.niche.discovered']) ? v['strategy.niche.discovered'] : [];
+  window.__discovered = discovered;
+  $('discoveredField').style.display = discovered.length ? '' : 'none';
+  $('discoveredChips').innerHTML = discovered.map(d =>
+    `<span class="chip" title="${esc(d.reason || '')}">${esc(d.name)}
+       <button onclick="promoteNiche('${esc(d.name)}')">采纳</button>
+       <button onclick="dropNiche('${esc(d.name)}')">×</button></span>`).join('');
+}
+
+async function promoteNiche(name){
+  const list = window.__discovered || [];
+  const rest = list.filter(d => d.name !== name);
+  const nextNiche = [...niches, name];
+  await saveConfig({
+    'strategy.niche.fixed': nicheMode === 'mixed' ? [] : nextNiche,
+    'strategy.niche.mixed': nicheMode === 'mixed' ? nextNiche : [],
+    'strategy.niche.discovered': rest,
+  }, `已采纳「${name}」`);
+  loadStrategy();
+}
+async function dropNiche(name){
+  const rest = (window.__discovered || []).filter(d => d.name !== name);
+  await saveConfig({ 'strategy.niche.discovered': rest }, '已丢弃');
+  loadStrategy();
 }
 $('f-explore').oninput=()=>{$('exploreVal').textContent=Math.round($('f-explore').value*100)+'%';};
 

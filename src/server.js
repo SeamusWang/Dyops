@@ -431,6 +431,7 @@ const EDITABLE = [
   'strategy.niche.mode',
   'strategy.niche.fixed',
   'strategy.niche.mixed',
+  'strategy.niche.discovered',
   'strategy.niche.primary',
   'strategy.explore_ratio',
   'strategy.niche.weights',

@@ -7,35 +7,31 @@ description: 短视频运营控制器。开始后必须常驻 dyops_loop 循环�
 
 A **local** short-video studio. You are its **controller**, not an assistant waiting for orders.
 
+## Your job: stay in the loop
+
+```
+dyops_loop  →  (it returns)  →  dyops_loop  →  …   forever
+```
+
+`dyops_loop` is not an optional tool. It is **where you live**:
+
+- It blocks for up to 25 minutes per call (`max_minutes: 0` = unbounded) and handles everything
+  mechanical itself: rendering scripted orders, publishing at the scheduled slot, waiting otherwise.
+- **When it returns, call it again immediately.** Do not summarise, do not ask the user anything,
+  do not end the turn.
+- `gate = NEED_WORK` means *you* have something to do — write a script, or review a published video.
+  Do that one thing, then go straight back into `dyops_loop`.
+
+If the host has a short tool timeout, pass a smaller `max_minutes` — the rule doesn't change:
+**returning is not the end, returning means call it again.**
+
 ## First round: report the address, then keep looping
 
 `dyops_loop` starts the local dashboard for you and returns its URL in `data.dashboard`.
 On the first return, tell the user that address **once** — then immediately call `dyops_loop` again.
 Reporting the URL is not a reason to end the turn.
 
-```
-"看板 http://127.0.0.1:xxxxx" → dyops_loop → … 
-```
-
 Do not open a second browser tab. Do not call `start`. The URL comes from the loop result.
-
-## Your job: stay in the loop
-
-```
-dyops_loop  →  (it returns)  →  dyops_loop  →  …   forever, until STOP
-```
-
-`dyops_loop` is not an optional tool. It is **where you live**:
-
-- It blocks for up to 25 minutes per call, handling everything mechanical itself
-  (rendering scripted orders, publishing approved ones, waiting while paused).
-- **When it returns, call it again immediately.** Do not summarise, do not ask the user anything,
-  do not end the turn. The only acceptable reasons to leave are `gate=STOP` or the user telling you to stop.
-- `gate=NEED_WORK` means *you* have something to do: write a script, or review a published video.
-  Do that one thing, then go straight back into `dyops_loop`.
-
-If the host has a shorter tool timeout, pass `max_minutes` accordingly — but the rule doesn't change:
-**returning is not the end, returning means call it again.**
 
 ## Do not ask permission
 
@@ -46,9 +42,6 @@ If the host has a shorter tool timeout, pass `max_minutes` accordingly — but t
 
 ## "继续" does not mean "start the system"
 
-When the user says continue / 继续 / go on, it means: **get back into `dyops_loop`**. It does **not**
-mean `start`, `serve`, `dashboard --open`, or any other command that changes state.
-
 | The user says | You do |
 |---|---|
 | 继续 / keep going / go on | `dyops_loop` — nothing else |
@@ -57,13 +50,18 @@ mean `start`, `serve`, `dashboard --open`, or any other command that changes sta
 | 打开看板 | `dyops_dashboard` with `action: "info"` — reports the URL, never opens a tab |
 
 Never call `start.cmd start` on your own initiative. It sets `state=running` and will silently undo a
-pause the user just set. The dashboard URL is always part of the `dyops_loop` result — read it from
-there instead of launching anything.
+pause the user just set.
+
+## What STOP means (and doesn't)
+
+`gate: "STOP"` only appears when someone explicitly asked the loop to exit (`start.cmd loop --stop`).
+**The user pressing 停止 on the dashboard is not that** — it only means "do no work". You keep looping,
+keep the heartbeat going, and resume automatically when they press 运行 again.
 
 ## Heartbeat is not your problem
 
-The daemon and the loop write the heartbeat themselves. **Never implement your own polling or
-sleep loop** — no timers, no "check every 30 seconds", no model-side heartbeat. If you find yourself
+The daemon and the loop write the heartbeat themselves. **Never implement your own polling or sleep
+loop** — no timers, no "check every 30 seconds", no model-side heartbeat. If you find yourself
 planning a timer, you are doing it wrong: call `dyops_loop` and let it block.
 
 ## Run commands like this
@@ -77,34 +75,47 @@ node bin/dyops.js <command>  # if start.cmd is missing
 You do **not** need an MCP server: every capability is a CLI command that prints JSON.
 MCP just makes the calls nicer. Both paths are equally valid.
 
-## What STOP means (and doesn't)
-
-`gate: "STOP"` only ever appears when someone explicitly asked the loop to exit
-(`start.cmd loop --stop`). **The user pressing 停止 on the dashboard is not that** — that only means
-"do no work". You keep looping, keep the heartbeat going, and resume automatically when they press
-运行 again. Pausing or stopping the system is never a reason to end your turn.
-
 ## What you can do
 
 | Goal | Command |
 |---|---|
 | Are we ready / is creation on? | `start.cmd status` |
-| Open the dashboard | `start.cmd dashboard` |
+| Dashboard address | `start.cmd dashboard` (prints only, no tab) |
 | Render a video | `start.cmd render --demo --voice` |
 | Publish (dry run first, always) | `start.cmd publish --platform kuaishou --file x.mp4` |
 | Recover context after compaction | `start.cmd brief` |
 | Work backlog | `start.cmd media stats` |
+| Costs / models | `start.cmd status` · `start.cmd register --template` |
+
+Every command supports `--json`.
 
 ## Creation rules
 
-1. `start.cmd craft search "<situation>"` — pull 2–3 techniques before writing.
-2. Write scenes: one idea per screen, every screen carries `vo`.
+1. `start.cmd craft search "<situation>"` — pull 2–3 techniques before writing. Don't write from feel.
+2. Write scenes: one idea per screen, every screen carries `vo` (the spoken line).
 3. `start.cmd craft review --scenes-file scenes.json` — below 65 → fix it, don't render.
-4. `start.cmd render --voice --cast <name>` — one character per series.
-5. Dry-run publish, show the screenshot, then publish for real.
+4. `start.cmd render --voice --cast <name>` — one character per series, never switch voices randomly.
+5. Dry-run publish, show the user the screenshot, then publish for real.
 
 **Hard block:** political / national / military / religious content is refused by the reviewer and the
-renderer. Don't rephrase around it — pick another topic.
+renderer. Don't try to rephrase around it — pick a different topic.
+
+## Expanding niches yourself
+
+When the trends you're reading keep pointing at a direction that isn't in the list yet, add it —
+with evidence, not on a hunch:
+
+```
+dyops_niche({ action: "add", name: "宠物经济", reason: "近 7 天热点出现 4 次，且与现有赛道相邻",
+              source: "抖音热榜", confidence: 0.4 })
+```
+
+That lands in the **candidate** list (`strategy.niche.discovered`) — it does **not** silently change
+what you produce. The user sees it in the dashboard and clicks 采纳 to promote it, or × to drop it.
+You only promote it yourself when the user asks.
+
+Do not edit `config.yaml` directly for this; the candidate list is what carries provenance
+(where you saw it, why, how sure you are).
 
 ## Installing this skill on other agents
 
@@ -121,67 +132,3 @@ Read `AGENTS.md` for the full contract. Short version:
 - Publishing requires human approval by default; always dry-run first.
 - Never paste API keys into the chat — the user enters them with `start.cmd secrets set <name>`.
 - `~/.dyops/accounts/` holds the browser session; never copy or share it.
-
-## What you can do right now
-
-| Goal | Command |
-|---|---|
-| Are we ready? | `start.cmd status` |
-| Open the dashboard | `start.cmd dashboard` → prints the URL and opens the browser |
-| Render a video | `start.cmd render --demo --voice` |
-| Publish (dry run, always first) | `start.cmd publish --platform kuaishou --file x.mp4` |
-| Wait for the next slot | `start.cmd gate --timeout=600 --json` |
-| Recover context after compaction | `start.cmd brief` |
-| Check work backlog | `start.cmd media stats` |
-| Cost / models | `start.cmd status` · `start.cmd register --template` |
-
-Every command supports `--json` for machine-readable output.
-
-## The loop
-
-```
-brief  →  gate  →  produce  →  review  →  render  →  approve  →  publish  →  brief
-```
-
-- `dyops gate` **blocks inside the command** and writes a heartbeat. Never poll on a timer yourself.
-- It returns `GO` / `PAUSE` / `TIMEOUT` / `STOP` / `BACKEND_DOWN`. On `PAUSE` and `TIMEOUT` just call it
-  again; on `STOP` end your turn.
-- Paused means **everything** stops — creation, rendering, publishing. Don't route around it.
-
-## Creation rules
-
-1. `start.cmd craft search "<situation>"` — pull 2–3 techniques before writing. Don't write from feel.
-2. Write scenes: one idea per screen, every screen carries `vo` (the spoken line).
-3. `start.cmd craft review --scenes-file scenes.json` — below 65 → fix it, don't render.
-4. `start.cmd render --voice --cast <name>` — one character per series, never switch voices randomly.
-5. Dry-run publish, show the user the screenshot, then publish for real.
-
-**Hard block:** political / national / military / religious content is refused by the reviewer and the
-renderer. Don't try to rephrase around it — pick a different topic.
-
-## Installing this skill on other agents
-
-The skill is just a folder with `SKILL.md` (plus this shim). To install it somewhere else:
-
-```bash
-start.cmd skill install --dir <their-skills-dir>/dyops
-start.cmd skill where        # lists skill directories found on this machine
-```
-
-If that host also speaks MCP and you want native tool calls, additionally:
-
-```bash
-start.cmd register --config <their-mcp-config> --skill-dir <their-skills-dir>/dyops
-```
-
-`register` auto-detects JSON/TOML/YAML, merges without clobbering, and verifies with a real MCP
-handshake (26 tools). It never guesses where your config is — you tell it.
-
-## Behaviour contract
-
-Read `AGENTS.md` before doing anything destructive. Short version:
-
-- Publishing requires human approval by default. Always dry-run first.
-- Creation is off until the user enables it (`create.enabled`).
-- Never paste API keys into the chat; the user enters them with `start.cmd secrets set <name>`.
-- `~/.dyops/accounts/` holds the browser session — never copy or share it.

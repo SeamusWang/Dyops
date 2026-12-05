@@ -19,7 +19,15 @@ const DEFAULTS = {
     auto_start_session: false,
   },
   strategy: {
-    niche: { mode: 'fixed', fixed: [], mixed: [], weights: {} },
+    niche: {
+      mode: 'fixed',
+      fixed: [],
+      mixed: [],
+      weights: {},
+      // agent 自己发现的赛道：{name, reason, source, at, confidence}
+      // 先放这里，由用户决定要不要采纳成正式赛道
+      discovered: [],
+    },
     explore_ratio: 0.35,
     max_same_template_streak: 2,
     max_same_hook_streak: 3,

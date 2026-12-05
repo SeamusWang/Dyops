@@ -1101,6 +1101,99 @@ const TOOLS = [
   },
 
   {
+    name: 'dyops_niche',
+    description:
+      '赛道管理。action=list 看现状；action=add 添一条**你自己发现的**赛道（会记下来源和理由，' +
+      '先进"候选"区，不直接影响选题权重）；action=promote 把候选转成正式赛道；action=remove 删除。' +
+      '发现新方向时用它，而不是直接改 config —— 这样用户能看到你为什么要加。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        action: { type: 'string', enum: ['list', 'add', 'promote', 'remove'], description: '默认 list' },
+        name: { type: 'string', description: '赛道名' },
+        reason: { type: 'string', description: 'add 用：为什么值得做，一句话' },
+        source: { type: 'string', description: 'add 用：从哪看到的（热点标题/来源）' },
+        confidence: { type: 'number', description: 'add 用：0~1，你的把握' },
+        target: { type: 'string', enum: ['fixed', 'mixed'], description: 'promote 用：升到哪个池子' },
+      },
+      additionalProperties: false,
+    },
+    async run(args) {
+      const cfgmod = require('../config');
+      const fs = require('fs');
+      const yaml = require('../yaml');
+      const file = cfgmod.configPath();
+      const raw = yaml.parse(fs.readFileSync(file, 'utf8')) || {};
+      raw.strategy = raw.strategy || {};
+      raw.strategy.niche = raw.strategy.niche || {};
+      const n = raw.strategy.niche;
+      n.fixed = n.fixed || [];
+      n.mixed = n.mixed || [];
+      n.discovered = n.discovered || [];
+      n.weights = n.weights || {};
+
+      const save = () => {
+        fs.writeFileSync(file, yaml.stringify(raw), 'utf8');
+      };
+
+      const action = args.action || 'list';
+      if (action === 'list') {
+        return env({
+          mode: n.mode || 'fixed',
+          fixed: n.fixed,
+          mixed: n.mixed,
+          discovered: n.discovered,
+          weights: n.weights,
+        });
+      }
+
+      if (action === 'add') {
+        const name = String(args.name || '').trim();
+        if (!name) return env({ error: 'add 需要 name' }, { ok: false });
+        if (n.fixed.includes(name) || n.mixed.includes(name)) {
+          return env({ code: 'EXISTS', name, msg: '这个赛道已经在用了' }, { ok: false });
+        }
+        if (n.discovered.some((d) => d.name === name)) {
+          return env({ code: 'EXISTS', name, msg: '候选里已经有了' }, { ok: false });
+        }
+        const rec = {
+          name,
+          reason: String(args.reason || '').slice(0, 200),
+          source: String(args.source || '').slice(0, 120),
+          confidence: args.confidence != null ? Number(args.confidence) : 0.3,
+          at: new Date().toISOString(),
+        };
+        n.discovered.push(rec);
+        save();
+        return env({ added: rec, discovered_count: n.discovered.length, hint: '等你或用户采纳（dyops_niche promote）' });
+      }
+
+      if (action === 'promote') {
+        const name = String(args.name || '').trim();
+        const idx = n.discovered.findIndex((d) => d.name === name);
+        if (idx < 0) return env({ error: `候选里没有 ${name}` }, { ok: false });
+        const target = args.target === 'mixed' ? 'mixed' : 'fixed';
+        n.discovered.splice(idx, 1);
+        if (!n[target].includes(name)) n[target].push(name);
+        save();
+        return env({ promoted: name, target, [target]: n[target] });
+      }
+
+      if (action === 'remove') {
+        const name = String(args.name || '').trim();
+        n.discovered = n.discovered.filter((d) => d.name !== name);
+        n.fixed = n.fixed.filter((x) => x !== name);
+        n.mixed = n.mixed.filter((x) => x !== name);
+        delete n.weights[name];
+        save();
+        return env({ removed: name });
+      }
+
+      return env({ error: 'action 必须是 list/add/promote/remove' }, { ok: false });
+    },
+  },
+
+  {
     name: 'dyops_config_get',
     description: '读一个配置项，点路径，如 quota.publish_per_day。',
     inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'], additionalProperties: false },
