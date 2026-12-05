@@ -1146,8 +1146,9 @@ const TOOLS = [
   {
     name: 'dyops_dashboard',
     description:
-      '打开/获取本地看板。action=open 会确保服务在跑并把浏览器打开；action=info 只返回地址和状态。' +
-      '**启动项目后第一个要调的工具**：拿到地址告诉用户，然后开始 gate 等待。',
+      '获取本地看板地址。action=info（默认）只返回地址，**不启动服务、不打开浏览器、不改运行状态**；' +
+      'action=open 才会拉起来并开浏览器。' +
+      '注意：不要把"继续"当成"启动系统"——继续 = 回到 dyops_loop，不要动 state。',
     inputSchema: {
       type: 'object',
       properties: {
@@ -1157,12 +1158,16 @@ const TOOLS = [
     },
     async run(args) {
       const dash = require('../dashboard-url');
-      const action = args.action || 'open';
+      const action = args.action || 'info';
       if (action === 'open') {
         const r = await dash.ensure({ open: true });
         return env({ url: r.url, started: r.started, opened: true });
       }
-      return env({ url: dash.url(), running: !!dash.url() });
+      // info：只报地址，不启动、不开浏览器、不改状态
+      const url = dash.url();
+      if (url) return env({ url, running: true, opened: false });
+      const r = await dash.ensure({ open: false });
+      return env({ url: r.url, running: !!r.url, opened: false, started: r.started });
     },
   },
 
@@ -1282,14 +1287,23 @@ const TOOLS = [
       });
 
       const g = out.gate;
+      const st0 = state.read().state;
       return {
         ok: g !== 'STOP',
-        data: { ...out, role: 'orchestrator', dashboard: require('../dashboard-url').url() },
+        data: {
+          ...out,
+          role: 'orchestrator',
+          dashboard: require('../dashboard-url').url(),
+          // 明确告诉模型：这一趟没有动过运行状态，别自作主张 start / pause
+          state_unchanged: true,
+          state_now: st0,
+        },
         flow: {
           paused: g === 'TIMEOUT',
           stop: g === 'STOP',
           backend: 'up',
-          next: g === 'STOP' ? 'stop' : g === 'NEED_WORK' ? 'continue' : 'gate',
+          next: g === 'STOP' ? 'stop' : g === 'NEED_WORK' ? 'continue' : 'loop',
+          ...(g === 'STOP' ? {} : { must_call: 'dyops_loop' }),
         },
       };
     },

@@ -162,7 +162,39 @@ async function main() {
     require('../src/mcp/server').start();
     return null; // 保持进程常驻，由 server 控制退出
   }
-  if (cmd === 'dashboard') return startServer({ open: !rest.includes('--no-open') });
+  // dashboard：默认只打印地址，**不打开新标签页、不改运行状态**。
+  // 反复弹新页面会把用户按下的"暂停"顶掉，这个坑踩过一次。
+  if (cmd === 'dashboard') {
+    const dash = require('../src/dashboard-url');
+    if (rest.includes('--open')) {
+      return dash.ensure({ open: true }).then((r) => {
+        log.ok(`看板 ${r.url}${r.started ? '（已启动）' : ''}`);
+        return 0;
+      });
+    }
+    return dash
+      .ensure({ open: false })
+      .then((r) => {
+        log.ok(`看板地址 ${r.url}`);
+        log.dim('  不自动开浏览器；要开加 --open');
+        return 0;
+      })
+      .catch(() => {
+        log.warn('看板没起来，试：start.cmd serve');
+        return 1;
+      });
+  }
+  if (cmd === 'loop') {
+    const { TOOLS } = require('../src/mcp/tools');
+    const t = TOOLS.find((x) => x.name === 'dyops_loop');
+    const dash = require('../src/dashboard-url');
+    return t.run({}).then(async (r) => {
+      const url = await dash.ensure({ open: false }).then((x) => x.url).catch(() => null);
+      if (url) log.info(`看板 ${url}`);
+      console.log(JSON.stringify(r.data, null, 2));
+      return 0;
+    });
+  }
   if (cmd === 'brief') {
     const { TOOLS } = require('../src/mcp/tools');
     const t = TOOLS.find((x) => x.name === 'dyops_brief');

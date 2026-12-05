@@ -32,6 +32,22 @@ If the host has a shorter tool timeout, pass `max_minutes` accordingly — but t
 - The user flips that switch in the dashboard, not in the chat.
 - Pausing is the user's job; obeying it is yours. `paused` means everything stops — don't route around it.
 
+## "继续" does not mean "start the system"
+
+When the user says continue / 继续 / go on, it means: **get back into `dyops_loop`**. It does **not**
+mean `start`, `serve`, `dashboard --open`, or any other command that changes state.
+
+| The user says | You do |
+|---|---|
+| 继续 / keep going / go on | `dyops_loop` — nothing else |
+| 开始 / start it | they flip the switch in the dashboard; you just loop |
+| 暂停 / stop it | they pause it; you keep looping and wait |
+| 打开看板 | `dyops_dashboard` with `action: "info"` — reports the URL, never opens a tab |
+
+Never call `start.cmd start` on your own initiative. It sets `state=running` and will silently undo a
+pause the user just set. The dashboard URL is always part of the `dyops_loop` result — read it from
+there instead of launching anything.
+
 ## Heartbeat is not your problem
 
 The daemon and the loop write the heartbeat themselves. **Never implement your own polling or
