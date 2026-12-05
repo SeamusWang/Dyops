@@ -1,5 +1,13 @@
 # dyops
 
+> ## 🤖 Are you an AI agent?
+>
+> **Don't read this file.** Go to **[START-HERE.md](START-HERE.md)** (20 lines), then
+> **[AGENTS.md](AGENTS.md)** (the contract).
+>
+> Those two decide whether the system actually runs: the loop rule lives in them.
+> This README is the human-facing overview.
+
 Automated short-video creation, publishing, and analytics — **as a local project, not a cloud service.**
 
 Everything runs on your machine. Data stays local. Accounts are logged in on your own computer.

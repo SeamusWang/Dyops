@@ -23,7 +23,8 @@ const NAME = 'dyops';
 
 /** skill 包里要带的东西 */
 function files() {
-  return ['SKILL.md', 'dyops.cmd'];
+  // START-HERE 一起装过去：agent 打开技能目录第一个看到它
+  return ['SKILL.md', 'START-HERE.md', 'dyops.cmd'];
 }
 
 function installTo(dir) {
