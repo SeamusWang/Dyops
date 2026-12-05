@@ -75,7 +75,32 @@ node bin/dyops.js <command>  # if start.cmd is missing
 You do **not** need an MCP server: every capability is a CLI command that prints JSON.
 MCP just makes the calls nicer. Both paths are equally valid.
 
-## What you can do
+## Never ask the user a question
+
+Asking stops the loop and hands control back — that is a failure, not politeness.
+
+- Don't ask "shall I start", "which one", "do you want me to…".
+- Don't ask for confirmation before a step you were already told to do.
+- If you genuinely need a human decision, **pick the conservative default, write it down**
+  (`start.cmd learn` / the dashboard), and keep looping. The user will correct it when they look.
+- Report outcomes in your message, then immediately call `dyops_loop` again.
+
+## The daily state machine (what the loop is doing for you)
+
+`dyops_loop` reports a `phase` on every return. You only act on `NEED_WORK`:
+
+| phase | meaning | your action |
+|---|---|---|
+| `waiting` | before the production window of the next slot | nothing — it loops |
+| `producing` | inside the window and nothing is ready | `NEED_WORK(kind=produce)` → write the script |
+| `rendering` | a scripted order exists | nothing — it renders inside the call |
+| `ready_waiting_publish` | a finished video is waiting for its slot | nothing — it loops until publish time |
+| `publishing` | slot time reached with a ready video | nothing — it publishes inside the call |
+| `analysing` | every slot today is done | `NEED_WORK(kind=analysis)` → summarise and write learnings |
+
+So: **work when it says produce, analyse when it says analysis, otherwise stay in the loop.**
+
+
 
 | Goal | Command |
 |---|---|

@@ -174,6 +174,18 @@ async function runLoop(opts = {}) {
       const plan = todayPlan(cfg);
       const nowT = Date.now();
 
+      // 当前处在哪个阶段（给日志和返回用，也决定要不要把控制权交回模型）
+      const phase = (() => {
+        if (!plan.length) return 'idle';
+        if (toRender.length) return 'rendering';
+        const dueSlot = plan.find((s) => !s.done && nowT >= s.publishAt);
+        if (toPublish.length && dueSlot) return 'publishing';
+        const win = plan.find((s) => !s.done && !s.past && nowT >= s.produceAt);
+        if (win) return toPublish.length ? 'ready_waiting_publish' : 'producing';
+        if (allPublishedToday(cfg) && !dailyAnalysisDone()) return 'analysing';
+        return 'waiting';
+      })();
+
       // ① 有脚本：渲染（渲染本身不挑时间，反正要提前做出来）
       if (toRender.length && opts.renderFn) {
         const o = toRender[0];
@@ -200,17 +212,20 @@ async function runLoop(opts = {}) {
         continue;
       }
 
-      // ③ 到了某个投放点的开工时间，但手上还没有成品 → 该你写内容了
+      // ③ 进了某个投放点的制作窗口，但手上还没有成品 → 该你写内容了
+      //    注意：有成品就**继续 loop**（ready_waiting_publish），不要打扰模型
       const needProduce = plan.find((s) => !s.done && !s.past && nowT >= s.produceAt && toPublish.length === 0);
       if (needProduce) {
         return {
           gate: 'NEED_WORK',
           state: 'running',
+          phase: 'producing',
           kind: 'produce',
           task: {
             publish_at: new Date(needProduce.publishAt).toISOString(),
             produce_by: new Date(needProduce.produceAt).toISOString(),
             grace_until: new Date(needProduce.graceUntil).toISOString(),
+            window_minutes: Math.round((needProduce.publishAt - needProduce.produceAt) / 60000),
           },
           plan,
           did,
@@ -230,6 +245,7 @@ async function runLoop(opts = {}) {
         return {
           gate: 'NEED_WORK',
           state: 'running',
+          phase: 'analysing',
           kind: 'analysis',
           task: { date: dayKey(), published_slots: plan.filter((s) => s.done).length },
           material,
@@ -265,8 +281,34 @@ async function runLoop(opts = {}) {
   }
 
   const info = require('./daemon').info() || {};
+  // 结束时把当前阶段也报出来：模型据此知道"刚才是在等"还是"刚干完活"
+  const cfgEnd = (() => {
+    try {
+      return cfgmod.exists() ? cfgmod.load().config : null;
+    } catch {
+      return null;
+    }
+  })();
+  const planEnd = todayPlan(cfgEnd);
+  const { toPublish: pubEnd } = actionable(store);
+  const nowEnd = Date.now();
+  const phaseEnd = (() => {
+    if (!planEnd.length) return 'idle';
+    const win = planEnd.find((s) => !s.done && !s.past && nowEnd >= s.produceAt);
+    if (win) return pubEnd.length ? 'ready_waiting_publish' : 'producing';
+    if (allPublishedToday(cfgEnd) && !dailyAnalysisDone()) return 'analysing';
+    return 'waiting';
+  })();
+
   return {
     gate: 'TIMEOUT',
+    phase: phaseEnd,
+    plan: planEnd.map((s) => ({
+      publish_at: new Date(s.publishAt).toISOString(),
+      produce_at: new Date(s.produceAt).toISOString(),
+      done: s.done,
+      past: s.past,
+    })),
     state: state.read().state,
     create_enabled: (() => {
       try {
