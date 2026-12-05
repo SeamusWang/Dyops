@@ -185,11 +185,17 @@ async function main() {
       });
   }
   if (cmd === 'loop') {
+    // --stop：显式让 agent 退出循环（只有在确实要结束会话时才用）
+    if (rest.includes('--stop')) {
+      state.write({ loop_exit: true }, 'cli', 'user asked the loop to exit');
+      log.ok('已请求退出循环：agent 下一次返回时会收到 STOP');
+      return 0;
+    }
     const { TOOLS } = require('../src/mcp/tools');
     const t = TOOLS.find((x) => x.name === 'dyops_loop');
     const dash = require('../src/dashboard-url');
     return t.run({}).then(async (r) => {
-      const url = await dash.ensure({ open: false }).then((x) => x.url).catch(() => null);
+      const url = r?.data?.dashboard || (await dash.ensure({ open: false }).then((x) => x.url).catch(() => null));
       if (url) log.info(`看板 ${url}`);
       console.log(JSON.stringify(r.data, null, 2));
       return 0;

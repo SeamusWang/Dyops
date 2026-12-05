@@ -77,6 +77,13 @@ node bin/dyops.js <command>  # if start.cmd is missing
 You do **not** need an MCP server: every capability is a CLI command that prints JSON.
 MCP just makes the calls nicer. Both paths are equally valid.
 
+## What STOP means (and doesn't)
+
+`gate: "STOP"` only ever appears when someone explicitly asked the loop to exit
+(`start.cmd loop --stop`). **The user pressing 停止 on the dashboard is not that** — that only means
+"do no work". You keep looping, keep the heartbeat going, and resume automatically when they press
+运行 again. Pausing or stopping the system is never a reason to end your turn.
+
 ## What you can do
 
 | Goal | Command |

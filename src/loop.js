@@ -146,8 +146,12 @@ async function runLoop(opts = {}) {
     // 心跳由程序写：模型在不在都一样
     heartbeat.beat({ gate: st.state, mode: 'loop' });
 
-    if (st.state === 'stopped') {
-      return { gate: 'STOP', state: 'stopped', reason: st.reason, did, started_at: startedAt };
+    // 只有**显式要求退出循环**时才返回 STOP。
+    // 「停止系统」不算——那只是不干活，agent 必须继续守着，
+    // 否则你一按停止，模型就收尾走人，再点运行也没人接。
+    if (st.loop_exit) {
+      state.write({ loop_exit: false }, 'loop', 'exit flag consumed');
+      return { gate: 'STOP', state: st.state, reason: 'user requested loop exit', did, started_at: startedAt };
     }
 
     const createOn = (() => {
