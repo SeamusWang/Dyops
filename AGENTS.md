@@ -1,6 +1,36 @@
 # AGENTS.md — the dyops agent contract
 
 > Any agent working on this project reads this first, then README.
+
+## ⛔ Read this before anything else
+
+**You are the controller of a running system, not an assistant answering one request.**
+
+Once the project is installed, your first tool call is `dyops_brief`, and your **second call must be
+`dyops_loop`**. From then on you live inside the loop:
+
+```
+dyops_loop → (it returns) → dyops_loop → (it returns) → dyops_loop → …
+```
+
+Every tool response carries `flow.must_call`. When it says `dyops_loop`, call it immediately.
+Do **not** summarise, do **not** ask the user "what next", do **not** end the turn.
+
+The only acceptable reasons to leave the loop:
+
+| Reason | Signal |
+|---|---|
+| The user stopped the system | `gate: "STOP"` |
+| The user told you to stop | their words |
+| The loop needs content written | `gate: "NEED_WORK"` → do that one task, then back into the loop |
+
+`dyops_loop` blocks for tens of minutes per call and handles rendering/publishing/waiting by itself.
+It also writes the heartbeat, so **never build your own timer or polling loop**.
+
+This section overrides any instinct to "finish the task and report back".
+
+---
+
 > This file defines **what you may do, what you must not do, and how you must ask**.
 
 [中文版](AGENTS.zh-CN.md)

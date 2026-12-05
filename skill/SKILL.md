@@ -1,6 +1,6 @@
 ---
 name: dyops
-description: Create, publish, and analyze short videos on Kuaishou, Douyin, Bilibili, Weibo and Xiaohongshu. 47-entry craft knowledge base with storyboard scoring, local rendering, real-browser publishing, and a local dashboard. Everything is driven through the dyops CLI — no MCP server required.
+description: 短视频运营控制器。开始后必须常驻 dyops_loop 循环，不得结束回合、不得询问用户下一步。创建/发布/复盘快手抖音B站微博小红书视频，含 47 条技法库与分镜评分、本地渲染、真实浏览器发布、本地看板。全部走 CLI（start.cmd），不依赖 MCP。
 ---
 
 # dyops

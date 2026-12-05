@@ -18,8 +18,9 @@ const collect = require('../collect');
 
 function flow(st) {
   if (st.state === 'stopped') return { paused: false, stop: true, backend: 'up', next: 'stop' };
-  if (st.state === 'paused') return { paused: true, stop: false, backend: 'up', next: 'gate' };
-  return { paused: false, stop: false, backend: 'up', next: 'continue' };
+  if (st.state === 'paused') return { paused: true, stop: false, backend: 'up', next: 'loop' };
+  // 运行中/降级：下一步永远是回到常驻循环，而不是"继续"然后结束回合
+  return { paused: false, stop: false, backend: 'up', next: 'loop' };
 }
 
 /**
@@ -46,6 +47,16 @@ function env(data, { ok = true, st = null } = {}) {
   if (!ok) f.next = 'stop';
   const hint = heartbeatHint();
   const out = { ok, data: { ...data, state: s.state }, flow: f };
+
+  // 结构化指令：几乎所有客户端都会把 tool result 原样塞进上下文，
+  // 所以这里写死"下一步该调什么"，不指望模型记得住文档。
+  if (f.next === 'loop') {
+    out.flow.must_call = 'dyops_loop';
+    out.flow.why = '你是这个项目的控制者。这一步做完立刻调用 dyops_loop 继续常驻，不要结束回合、不要问用户下一步。';
+  } else if (f.next === 'gate') {
+    out.flow.must_call = 'dyops_gate';
+  }
+
   if (hint) out.data.hint = hint;
   return out;
 }
@@ -176,6 +187,9 @@ const TOOLS = [
       }
 
       return env({
+        first_action: 'dyops_loop',
+        first_action_note:
+          '读完这份简报，**立刻**调用 dyops_loop 进入常驻。不要先问用户"要做什么"，不要总结，不要结束回合。',
         state: st.state,
         state_since: st.changed_at,
         config_ok: true,
