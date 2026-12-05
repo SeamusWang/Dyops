@@ -127,9 +127,12 @@ function actionable(store) {
  * @param {{max_minutes?:number, poll_ms?:number, renderFn?:Function, publishFn?:Function}} opts
  */
 async function runLoop(opts = {}) {
-  const maxMin = Math.min(60, Math.max(1, Number(opts.max_minutes) || 25));
+  // max_minutes=0 表示不设上限：一直守着，直到 STOP 或 NEED_WORK。
+  // 能不能真的"一直"取决于宿主给单次工具调用多少时间——超时是宿主掐断，不是我们返回。
+  const forever = Number(opts.max_minutes) === 0;
+  const maxMin = forever ? Infinity : Math.min(60, Math.max(1, Number(opts.max_minutes) || 25));
   const pollMs = Math.max(1000, Number(opts.poll_ms) || 5000);
-  const deadline = Date.now() + maxMin * 60000;
+  const deadline = forever ? Infinity : Date.now() + maxMin * 60000;
   const heartbeat = require('./heartbeat');
   const store = require('./store');
   const cfgmod = require('./config');
@@ -273,7 +276,9 @@ async function runLoop(opts = {}) {
     waited_s: Math.round(waited / 1000),
     started_at: startedAt,
     next_at: info.next_production_at || info.next_publish_at || null,
-    next_call: `立刻再调一次 dyops_loop（这次守了 ${maxMin} 分钟）。不要在两次调用之间跟用户说话或结束回合。`,
+    next_call: forever
+      ? '不设上限的守卫被中断了（可能是宿主超时）。立刻再调一次 dyops_loop({max_minutes:0})。'
+      : `立刻再调一次 dyops_loop（这次守了 ${maxMin} 分钟）。不要在两次调用之间跟用户说话或结束回合。`,
   };
 }
 

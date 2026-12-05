@@ -1239,7 +1239,10 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        max_minutes: { type: 'number', description: '最多守多久，默认 25，上限 60。宿主限制单次调用时长就调小' },
+        max_minutes: {
+          type: 'number',
+          description: '守多久。默认 25；填 0 = 不设上限（一直守着直到 STOP / NEED_WORK，前提是宿主不掐断）',
+        },
         poll_ms: { type: 'number', description: '内部轮询间隔，默认 5000' },
       },
       additionalProperties: false,
