@@ -493,10 +493,19 @@ const TOOLS = [
       '渲染一条视频。场景数组每个可带 kicker/title/sub/vo/tags/seconds。' +
       'voice=true 会用 TTS 念 vo 并**按配音长度决定每屏时长**（台词驱动节奏）；' +
       'music: auto=优先曲库、没有就现场生成，generated=强制生成，none=不要。' +
-      '写文案前先读 docs/CUTTING.md（钩子、单屏时长、分行规则）。',
+      '**版式完全自己写**：传 html（完整 HTML 字符串）就按你的页面渲染，不套任何模板；' +
+      '不传才用预制模板。HTML 契约见 docs/HTML.md：暴露 window.__seek(t) 与 window.__ready，' +
+      '从 {{SCENES_JSON}} / {{DURATIONS}} 读内容（占位符会被替换）。不要默认黑底。' +
+      '写文案前先读 docs/CUTTING.md。',
     inputSchema: {
       type: 'object',
       properties: {
+        html: {
+          type: 'string',
+          description:
+            '你自己的完整 HTML（1080×1920，含 window.__seek / window.__ready）。给了就用它，忽略 template',
+        },
+        html_path: { type: 'string', description: '也可以给本地 HTML 文件路径' },
         scenes: {
           type: 'array',
           description: '场景数组，2~8 个',
@@ -567,6 +576,12 @@ const TOOLS = [
         voice: !!args.voice,
         castName: args.cast || null,
         templateId: args.template || 'paper',
+        // 自己写的版式优先：给了 html / html_path 就不套模板
+        customHtml: args.html
+          ? String(args.html)
+          : args.html_path
+          ? require('fs').readFileSync(String(args.html_path), 'utf8')
+          : null,
         music: musicMode !== 'none',
         musicFile,
         // 渲染途中每 15 帧查一次状态：用户一按暂停，这里立刻中断

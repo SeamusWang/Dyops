@@ -150,6 +150,26 @@ So: **work when it says produce, analyse when it says analysis, otherwise stay i
 
 Every command supports `--json`.
 
+## Design it yourself — templates are a starting point, not a rule
+
+You are not locked to any visual style. `dyops_render` accepts your own HTML:
+
+```js
+dyops_render({ html: "<!doctype html>…", scenes: [...], voice: true })
+// or
+dyops_render({ html_path: "my-design.html", scenes: [...], voice: true })
+```
+
+Give `html` and the template is ignored entirely — the page you wrote is what gets recorded.
+The only contract is in `docs/HTML.md`: 1080×1920 canvas, `window.__seek(t)` draws the frame at
+second `t` (pure function of `t`), and `window.__ready = true` when built. Content arrives through
+the `{{SCENES_JSON}}` and `{{DURATIONS}}` placeholders. `templates/_skeleton.html` is a 30-line
+starting point you can copy and restyle freely.
+
+Templates (`paper`, `editorial`, `base-anim`) exist so you have something sane when you *don't* want
+to design. Pick one, or don't — but don't ship the same dark look every time just because it was the
+default.
+
 ## Creation rules
 
 1. `start.cmd craft search "<situation>"` — pull 2–3 techniques before writing. Don't write from feel.

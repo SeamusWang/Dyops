@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+  html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#f6f2e9}
+  .s{position:absolute;inset:0;display:flex;align-items:center;padding:120px;
+     font:900 110px/1.2 "PingFang SC",sans-serif;color:#171514}
+</style></head><body>
+<div id="root"></div>
+<script>
+const SCENES = {{SCENES_JSON}}, DURATIONS = {{DURATIONS}};
+const START=[]; let acc=0; for(const d of DURATIONS){START.push(acc); acc+=d;}
+const root=document.getElementById('root');
+const els=SCENES.map(s=>{const d=document.createElement('div');d.className='s';
+  d.textContent=String(s.title||'').replace(/\u0001/g,'');root.appendChild(d);return d;});
+
+window.__seek=function(t){
+  let i=0; for(let k=0;k<START.length;k++) if(t>=START[k]) i=k;
+  const local=(t-START[i])/DURATIONS[i];
+  els.forEach((el,k)=>{
+    const own=k===i?local:(k<i?2:-2);
+    el.style.display=Math.abs(own)<1.2?'flex':'none';
+    el.style.opacity=Math.max(0,Math.min(1,own*8)).toFixed(3);
+    el.style.transform='translateY('+((1-Math.min(1,own*4))*40).toFixed(1)+'px)';
+  });
+};
+window.__seek(0); window.__ready=true;
+</script></body></html>

@@ -24,8 +24,8 @@ function toHighlight(title) {
   return String(title || '').replace(/<em>/g, '\u0001').replace(/<\/em>/g, '\u0001');
 }
 
-function buildHtml(scenes, durations, fps, templateId = DEFAULT_TEMPLATE) {
-  const tpl = templates.loadHtml(templateId);
+function buildHtml(scenes, durations, fps, templateId = DEFAULT_TEMPLATE, customHtml = null) {
+  const tpl = customHtml || templates.loadHtml(templateId);
   const data = scenes.map((s) => ({
     kicker: s.kicker || '',
     title: toHighlight(s.title || ''),
@@ -68,6 +68,7 @@ async function renderAnimated({
   musicStyle = 'calm',
   musicFile = null,
   templateId = DEFAULT_TEMPLATE,
+  customHtml = null,
   voice = false,
   castName = null,
   voiceRate = 0,
@@ -106,7 +107,7 @@ async function renderAnimated({
 
   // ── 2. 画面 ──
   const htmlFile = path.join(dir, 'anim.html');
-  fs.writeFileSync(htmlFile, buildHtml(scenes, durations, fps, templateId), 'utf8');
+  fs.writeFileSync(htmlFile, buildHtml(scenes, durations, fps, templateId, customHtml), 'utf8');
 
   const totalFrames = Math.round(total * fps);
   const { ctx, page } = await openContext({ headless: true, viewport: { width, height } });

@@ -51,7 +51,7 @@ function argVal(args, name, dflt) {
 
 async function main(args) {
   if (!args.includes('--demo')) {
-    log.err('用法：node bin/dyops.js render --demo [--static] [--fps 12] [--no-music]');
+    log.err('用法：node bin/dyops.js render --demo [--static] [--fps 12] [--no-music] [--html 你的.html]');
     return 1;
   }
 
@@ -69,6 +69,9 @@ async function main(args) {
   const style = argVal(args, 'music', 'calm');
   const explicitMusic = argVal(args, 'music-file', null);
   const templateId = argVal(args, 'template', 'paper');
+  // 完全自己写版式：--html <文件> 用你自己的 HTML，不套任何模板
+  const htmlPath = argVal(args, 'html', null) || argVal(args, 'html-file', null);
+  const customHtml = htmlPath ? require('fs').readFileSync(htmlPath, 'utf8') : null;
   const castName = argVal(args, 'cast', null);
   const dir = p('media', `demo-${ts()}`);
   ensureDir(dir);
@@ -123,6 +126,7 @@ async function main(args) {
       musicStyle: style,
       musicFile,
       templateId,
+      customHtml,
       castName,
       voice: wantVoice,
       onProgress: ({ phase, i, total }) => {
