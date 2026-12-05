@@ -89,7 +89,21 @@ node bin/dyops.js <command>  # if start.cmd is missing
 You do **not** need an MCP server: every capability is a CLI command that prints JSON.
 MCP just makes the calls nicer. Both paths are equally valid.
 
-## Never ask the user a question
+## Publishing decisions come from config, never from the user in chat
+
+Read `publish.approval` (from `dyops_status`, or `start.cmd status --json`) and act mechanically:
+
+| `publish.approval` | After a render | You |
+|---|---|---|
+| `auto` | the order is already `approved` | say nothing; the loop uploads at the slot |
+| `manual` | the order sits in 待审 | say nothing; the loop waits; when the user approves **in the dashboard** the next loop tick publishes it |
+
+**Never ask "要发布吗 / should I publish this?"** The user's answer is already in the dashboard.
+Publishing is not a conversation; it is a state transition.
+
+Same for every other decision: read the state, pick the branch, move on.
+
+
 
 Asking stops the loop and hands control back — that is a failure, not politeness.
 
@@ -112,6 +126,7 @@ Every tool result carries `flow.no_questions: true` while the system runs. Obey 
 | `producing` | inside the window and nothing is ready | `NEED_WORK(kind=produce)` → write the script |
 | `rendering` | a scripted order exists | nothing — it renders inside the call |
 | `ready_waiting_publish` | a finished video is waiting for its slot | nothing — it loops until publish time |
+| `awaiting_approval` | a video is rendered but the user hasn't approved it | **nothing — do not ask about it** |
 | `publishing` | slot time reached with a ready video | nothing — it publishes inside the call |
 | `analysing` | every slot today is done | `NEED_WORK(kind=analysis)` → summarise and write learnings |
 | `missed` | all of today's slots already passed and nothing went out | nothing — it keeps looping until tomorrow |

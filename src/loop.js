@@ -151,6 +151,8 @@ function actionable(store) {
   return {
     toRender: orders.filter((o) => o.stage === 'scripted' && Array.isArray(o.scenes) && o.scenes.length),
     toPublish: orders.filter((o) => o.stage === 'rendered' && o.approval === 'approved'),
+    // 渲完了但等人批准：这也算"做好了"，不该再叫 agent 重做
+    awaiting: orders.filter((o) => o.stage === 'rendered' && o.approval !== 'approved'),
   };
 }
 
@@ -194,7 +196,7 @@ async function runLoop(opts = {}) {
     })();
 
     if (st.state === 'running' && createOn) {
-      const { toRender, toPublish } = actionable(store);
+      const { toRender, toPublish, awaiting } = actionable(store);
       const cfg = (() => {
         try {
           return cfgmod.load().config;
@@ -210,6 +212,8 @@ async function runLoop(opts = {}) {
       const phase = (() => {
         if (!plan.length) return 'idle';
         if (toRender.length) return 'rendering';
+        // 渲完了等批准：不叫 agent 重做，也不发，就等
+        if (awaiting.length && !toPublish.length) return 'awaiting_approval';
         const dueSlot = plan.find((s) => !s.done && nowT >= s.publishAt);
         if (toPublish.length && dueSlot) return 'publishing';
         const win = plan.find((s) => !s.done && !s.past && nowT >= s.produceAt);
@@ -262,9 +266,11 @@ async function runLoop(opts = {}) {
         continue;
       }
 
-      // ③ 进了某个投放点的制作窗口，但手上还没有成品 → 该你写内容了
-      //    注意：有成品就**继续 loop**（ready_waiting_publish），不要打扰模型
-      const needProduce = plan.find((s) => !s.done && !s.past && nowT >= s.produceAt && toPublish.length === 0);
+      // ③ 进了某个投放点的制作窗口，但手上还没有成品、也没有待批的 → 该你写内容了
+      //    有成品（含等批准的）就**继续 loop**，不要打扰模型
+      const needProduce = plan.find(
+        (s) => !s.done && !s.past && nowT >= s.produceAt && toPublish.length === 0 && awaiting.length === 0
+      );
       if (needProduce) {
         return {
           gate: 'NEED_WORK',
@@ -340,11 +346,12 @@ async function runLoop(opts = {}) {
     }
   })();
   const planEnd = todayPlan(cfgEnd);
-  const { toPublish: pubEnd } = actionable(store);
+  const { toPublish: pubEnd, awaiting: awaitEnd } = actionable(store);
   const nowEnd = Date.now();
   const phaseEnd = (() => {
     if (!planEnd.length) return 'idle';
     const anyDone = planEnd.some((s) => s.done);
+    if (awaitEnd.length && !pubEnd.length) return 'awaiting_approval';
     const win = planEnd.find((s) => !s.done && !s.past && nowEnd >= s.produceAt);
     if (win) return pubEnd.length ? 'ready_waiting_publish' : 'producing';
     if (allPublishedToday(cfgEnd) && !anyDone) return 'missed';

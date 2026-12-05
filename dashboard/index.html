@@ -332,6 +332,11 @@
           <label>参与发布的平台</label>
           <div class="chips" id="platformChips"></div>
         </div>
+        <div class="field">
+          <label>审批方式<span class="help">?<span class="tip">手动：渲染完进"待审"，你批准后到点自动发。自动：渲染完立即批准，到点直接发，不需要你点。</span></span></label>
+          <div class="sel" id="sel-approval-sched"></div>
+          <div class="hint">agent 不会问你发不发——它只看这里的状态。</div>
+        </div>
         <div class="field" id="groupEditor" style="display:none">
           <label>分组（组内同时发，组间随机）</label>
           <div id="groupList"></div>
@@ -1012,6 +1017,10 @@ async function loadSchedule(){
   pubPlatforms=(v['schedule.platforms']&&v['schedule.platforms'].length)?v['schedule.platforms']:['kuaishou'];
   groups=(v['schedule.groups']&&v['schedule.groups'].length)?v['schedule.groups']:[['kuaishou']];
   initPublishModeSel(); renderPlatformChips(); renderGroups();
+  sel('sel-approval-sched',[['manual','手动审批（我批准后才发）'],['auto','自动审批（渲染完直接发）']],
+    v['publish.approval']||'manual', async x=>{
+      await saveConfig({'publish.approval':x}, x==='auto'?'已改为自动审批':'已改为手动审批');
+    });
   $('pubCap').textContent=(c.values['quota.publish_per_day']??2)+' 条';
   updatePreviews();
   if(st&&st.daemon){

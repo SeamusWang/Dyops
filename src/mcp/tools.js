@@ -608,6 +608,12 @@ const TOOLS = [
           o.next_action = 'review';
           o.audio = { voice: out.hasVoice, music: out.musicSource };
           o.scene_seconds = out.videoSeconds;
+          // 自动审批：配了 auto 就当场批准，不需要人再点一次
+          if (preCfg && preCfg.publish && preCfg.publish.approval === 'auto') {
+            o.approval = 'approved';
+            o.approved_at = new Date().toISOString();
+            o.approved_by = 'auto';
+          }
           store.saveOrder(o);
         }
       }
