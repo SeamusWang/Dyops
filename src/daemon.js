@@ -306,6 +306,21 @@ function startDaemon({ tick = TICK_MS } = {}) {
     // 暂停 / 停止：只心跳，什么都不做
     if (st.state !== 'running') return;
 
+    // ⓪ 赛道自动管理：一小时最多整理一次，纯本地计算，不调模型
+    try {
+      const na = require('./niche-auto');
+      const s = na.readState();
+      const last = s.last_run ? Date.parse(s.last_run) : 0;
+      if (!last || now.getTime() - last > 3600000) {
+        const r = na.maintain();
+        if (r && r.changed && r.changed.length) {
+          logLine('info', '赛道自动整理', { changed: r.changed, active: r.active });
+        }
+      }
+    } catch {
+      /* 整理失败不影响调度 */
+    }
+
     // ① 到制作时间：留一张"该做内容了"的牌，agent 下次进来能看到
     if (nextSlot && !productionFired && now.getTime() >= nextSlot.productionAt.getTime()) {
       productionFired = true;

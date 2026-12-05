@@ -432,6 +432,9 @@ const EDITABLE = [
   'strategy.niche.fixed',
   'strategy.niche.mixed',
   'strategy.niche.discovered',
+  'strategy.niche.auto_manage',
+  'strategy.niche.max_active',
+  'strategy.niche.auto_promote',
   'strategy.niche.primary',
   'strategy.explore_ratio',
   'strategy.niche.weights',
@@ -759,6 +762,15 @@ function start({ port = null, open = true, quiet = false } = {}) {
 
       if (req.method === 'GET' && route === '/api/models') {
         return json(res, 200, modelsPayload());
+      }
+
+      if (req.method === 'POST' && route === '/api/niche-auto') {
+        try {
+          const r = require('./niche-auto').maintain({ force: true });
+          return json(res, 200, { ok: true, data: r });
+        } catch (e) {
+          return json(res, 500, { ok: false, error: e.message });
+        }
       }
 
       if (req.method === 'GET' && route === '/api/costs') {

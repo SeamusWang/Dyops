@@ -110,9 +110,19 @@ dyops_niche({ action: "add", name: "宠物经济", reason: "近 7 天热点出�
               source: "抖音热榜", confidence: 0.4 })
 ```
 
-That lands in the **candidate** list (`strategy.niche.discovered`) — it does **not** silently change
-what you produce. The user sees it in the dashboard and clicks 采纳 to promote it, or × to drop it.
-You only promote it yourself when the user asks.
+That lands in the **candidate** list (`strategy.niche.discovered`). What happens next depends on the
+user's setting:
+
+| `auto_manage` | What happens |
+|---|---|
+| **off** (default) | candidates wait. The user clicks 采纳 in the dashboard, or × to drop |
+| **on** | the program ranking niches by heat keeps at most `max_active` active ones; candidates climb in, weak ones fall back to candidates — **automatically, hourly, no model involved** |
+
+Exploration (`explore_ratio`) is **separate from that cap** — it always keeps some room for new
+directions, no matter how full the active list is.
+
+You may call `dyops_niche({action:"auto"})` to force a re-rank right now, but with `auto_manage` on
+the daemon already does it every hour, so normally you don't need to.
 
 Do not edit `config.yaml` directly for this; the candidate list is what carries provenance
 (where you saw it, why, how sure you are).

@@ -1143,8 +1143,17 @@ const TOOLS = [
           fixed: n.fixed,
           mixed: n.mixed,
           discovered: n.discovered,
+          auto_manage: !!n.auto_manage,
+          max_active: n.max_active || 5,
+          auto_promote: !!n.auto_promote,
           weights: n.weights,
         });
+      }
+
+      if (action === 'auto') {
+        // 立刻按热度整理一次（候选超阈值的自动转正，掉队的退回候选）
+        const r = require('../niche-auto').maintain({ force: true });
+        return env(r);
       }
 
       if (action === 'add') {

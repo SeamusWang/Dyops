@@ -24,8 +24,13 @@ const DEFAULTS = {
       fixed: [],
       mixed: [],
       weights: {},
+      // 自动管理：按热度维持最多 max_active 个正式赛道；
+      // 候选超过阈值就自动转正，掉出前 N 的退回候选。
+      // 探索（explore_ratio）单独算，不占名额。
+      auto_manage: false,
+      max_active: 5,
+      auto_promote: false,
       // agent 自己发现的赛道：{name, reason, source, at, confidence}
-      // 先放这里，由用户决定要不要采纳成正式赛道
       discovered: [],
     },
     explore_ratio: 0.35,

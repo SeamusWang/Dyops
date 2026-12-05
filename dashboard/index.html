@@ -371,6 +371,18 @@
         </div>
       </div>
       <div class="card" style="margin-bottom:.85rem">
+        <h3>自动管理<span class="help">?<span class="tip">开启后按热度自动维持最多 N 个正式赛道：候选热度够了自动转正，掉队自动退回候选。探索比例独立计算，不占名额。</span></span></h3>
+        <div class="frow">
+          <div class="field"><label>自动管理</label><div class="sel" id="sel-auto-manage"></div></div>
+          <div class="field"><label>最多保留几个赛道</label>
+            <div class="num"><button onclick="stepNum('f-max-active',-1)">−</button><input id="f-max-active" type="text" inputmode="numeric" value="5"><button onclick="stepNum('f-max-active',1)">＋</button></div>
+          </div>
+        </div>
+        <div class="hint">探索比例（下方滑块）决定留多少余地给新方向，<b>不计入这个名额</b>。</div>
+        <button class="btn" onclick="runNicheAuto()">立即按热度整理一次</button>
+      </div>
+
+      <div class="card" style="margin-bottom:.85rem">
         <h3>探索比例<span class="help">?<span class="tip">混合模式下，未选赛道占的权重。0.3 表示三成概率去试新方向。</span></span><span class="right" id="exploreVal">—</span></h3>
         <input type="range" id="f-explore" min="0" max="1" step="0.05" style="width:100%">
       </div>
@@ -1025,6 +1037,11 @@ async function loadStrategy(){
   initNicheModeSel(); renderNiches(); renderNichePool();
   $('f-explore').value=v['strategy.explore_ratio']??0.35;
   $('exploreVal').textContent=Math.round($('f-explore').value*100)+'%';
+  $('f-max-active').value=v['strategy.niche.max_active']??5;
+  sel('sel-auto-manage',[['no','关闭（手动选）'],['yes','开启（按热度自动维持）']],
+    v['strategy.niche.auto_manage']?'yes':'no',async x=>{
+      await saveConfig({'strategy.niche.auto_manage':x==='yes'}, x==='yes'?'已开启自动管理':'已关闭自动管理');
+    });
   $('f-cap-publish').value=v['quota.publish_per_day']??2;
   $('f-cap-render').value=v['quota.render_per_day']??6;
 
@@ -1055,6 +1072,20 @@ async function dropNiche(name){
   loadStrategy();
 }
 $('f-explore').oninput=()=>{$('exploreVal').textContent=Math.round($('f-explore').value*100)+'%';};
+
+async function runNicheAuto(){
+  const btn = event && event.target;
+  if(btn) btn.disabled = true;
+  try{
+    const r = await (await fetch('/api/niche-auto', {method:'POST'})).json();
+    if(r.ok){
+      const act = (r.data && r.data.active) || [];
+      toast(act.length ? `已整理：${act.join(' / ')}` : '没有变化');
+    } else toast('整理失败：' + (r.error || ''));
+  }catch(e){ toast('整理失败'); }
+  if(btn) btn.disabled = false;
+  loadStrategy();
+}
 
 async function saveStrategy(){
   if(nicheMode!=='auto'&&!niches.length){
