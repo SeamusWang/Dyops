@@ -214,6 +214,10 @@
 
     <!-- 概览 -->
     <section class="page on" id="pg-overview">
+      <div class="card" style="margin-bottom:.85rem">
+        <h3>当前在做什么<span class="right" id="loopAge"></span></h3>
+        <div id="loopNow" style="font-size:1rem;line-height:1.7">—</div>
+      </div>
       <div class="grid">
         <div class="card"><h3>今日额度</h3><div id="quota">—</div></div>
         <div class="card"><h3>未发布积压</h3><div class="kpi"><span id="backlog">—</span><em>条</em></div><div class="sub" id="backlogSub"></div></div>
@@ -632,6 +636,13 @@ function refreshCurrent(){
   $('updated').textContent='更新于 '+new Date().toLocaleTimeString('zh-CN');
 }
 
+/* 只在"概览"页可见时，每 8 秒轻刷一次状态（纯本地文件读取，不碰平台） */
+setInterval(()=>{
+  if(document.visibilityState!=='visible') return;
+  if(curPage!=='overview') return;
+  loadOverview();
+},8000);
+
 /* ── 图表：跟随容器尺寸（缩放/切页/隐藏页都能正确重算） ── */
 const charts={};
 const chartPending={};
@@ -681,6 +692,36 @@ watchCharts();
 window.addEventListener('resize',resizeAllCharts);
 
 /* ── 概览 ── */
+const PHASE_TEXT={  waiting:'空闲等待 · 还没到开工时间',
+  producing:'正在创作 · agent 应该正在写脚本',
+  rendering:'正在渲染 · 脚本已就绪，画面在生成',
+  ready_waiting_publish:'成品已就绪 · 等投放时间到就发',
+  publishing:'正在发布 · 到点了，正在上传',
+  analysing:'今日已发完 · 正在做数据复盘',
+  missed:'今日窗口已过 · 今天没有发布任务',
+  idle:'没有排期',
+};
+function renderLoopNow(loop){
+  const el=$('loopNow'), age=$('loopAge');
+  if(!loop || !loop.phase){
+    el.innerHTML='<span class="sub">还没有循环在跑。点左下角「运行」会启动守护进程和 agent 循环。</span>';
+    age.textContent=''; return;
+  }
+  const t=PHASE_TEXT[loop.phase]||loop.phase;
+  const fmt=iso=>iso?new Date(iso).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+  const lines=[`<div><b>${esc(t)}</b></div>`];
+  if(loop.waiting_for) lines.push(`<div class="sub">下次开工：${fmt(loop.waiting_for)}</div>`);
+  if(loop.next_publish_at) lines.push(`<div class="sub">下次投放：${fmt(loop.next_publish_at)}</div>`);
+  if(loop.ready) lines.push(`<div class="sub">已就绪成品：${loop.ready} 条</div>`);
+  if(loop.scripted) lines.push(`<div class="sub">待渲染脚本：${loop.scripted} 条</div>`);
+  if(Array.isArray(loop.plan)&&loop.plan.length){
+    lines.push('<div class="sub">'+loop.plan.map(p=>`${fmt(p.publish_at)} ${p.done?'✓已发':(p.past?'✗已过':'待发')}`).join(' · ')+'</div>');
+  }
+  el.innerHTML=lines.join('');
+  age.textContent = loop.alive ? `${loop.stale_s}s 前更新` : '循环已停（超过 2 分钟没动静）';
+  age.style.color = loop.alive ? 'var(--dim)' : 'var(--amber)';
+}
+
 async function loadOverview(){
   let d; try{ d=await (await fetch('/api/status')).json(); }catch(e){ return; }
   const s=d.state||{};
@@ -689,6 +730,7 @@ async function loadOverview(){
   $('stateBig').textContent=LABEL[s.state]||s.state;
   $('stateBig').style.color=s.state==='running'?'var(--green)':s.state==='paused'?'var(--amber)':'var(--dim)';
   $('stateHint').textContent=HINT[s.state]||'';
+  renderLoopNow(d.loop);
   if(d.quota){const q=d.quota;
     $('quota').innerHTML=[['创作',q.create.used,q.create.max],['渲染',q.render.used,q.render.max],['发布',q.publish.used,q.publish.max]]
       .map(([k,u,m])=>{const pct=m?Math.min(100,Math.round(u/m*100)):0;

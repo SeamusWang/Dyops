@@ -41,6 +41,37 @@ function pendingProduction() {
 /* ────────── 今日日程：几个投放点、每个点提前多久开工 ────────── */
 
 const DAY_FILE = () => p('daily_state.json');
+const STATUS_FILE = () => p('loop_status.json');
+
+/** 把自己"正在干什么"写到文件里，看板读它。不然用户只看得到一片安静。 */
+function writeLoopStatus(patch) {
+  try {
+    const cur = (() => {
+      try {
+        return JSON.parse(fs.readFileSync(STATUS_FILE(), 'utf8'));
+      } catch {
+        return {};
+      }
+    })();
+    fs.writeFileSync(
+      STATUS_FILE(),
+      JSON.stringify({ ...cur, ...patch, updated_at: nowIso(), pid: process.pid }, null, 2),
+      'utf8'
+    );
+  } catch {
+    /* 写不了不影响循环 */
+  }
+}
+
+function readLoopStatus() {
+  try {
+    const s = JSON.parse(fs.readFileSync(STATUS_FILE(), 'utf8'));
+    const age = s.updated_at ? Math.round((Date.now() - Date.parse(s.updated_at)) / 1000) : null;
+    return { ...s, stale_s: age, alive: age != null && age < 120 };
+  } catch {
+    return null;
+  }
+}
 
 function dayKey(d = new Date()) {
   return d.toISOString().slice(0, 10);
@@ -188,6 +219,22 @@ async function runLoop(opts = {}) {
         if (allPublishedToday(cfg) && anyDone && !dailyAnalysisDone()) return 'analysing';
         return 'waiting';
       })();
+
+      // 让看板能看到"现在在干什么"
+      const nextSlot = plan.find((s) => !s.done && !s.past);
+      writeLoopStatus({
+        phase,
+        waiting_for: phase === 'waiting' && nextSlot ? new Date(nextSlot.produceAt).toISOString() : null,
+        next_publish_at: nextSlot ? new Date(nextSlot.publishAt).toISOString() : null,
+        ready: toPublish.length,
+        scripted: toRender.length,
+        plan: plan.map((s) => ({
+          publish_at: new Date(s.publishAt).toISOString(),
+          produce_at: new Date(s.produceAt).toISOString(),
+          done: s.done,
+          past: s.past,
+        })),
+      });
 
       // ① 有脚本：渲染（渲染本身不挑时间，反正要提前做出来）
       if (toRender.length && opts.renderFn) {
@@ -343,4 +390,6 @@ module.exports = {
   dailyAnalysisDone,
   markDailyAnalysis,
   dayKey,
+  readLoopStatus,
+  writeLoopStatus,
 };

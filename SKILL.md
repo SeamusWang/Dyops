@@ -25,11 +25,25 @@ dyops_loop  →  (it returns)  →  dyops_loop  →  …   forever
 If the host has a short tool timeout, pass a smaller `max_minutes` — the rule doesn't change:
 **returning is not the end, returning means call it again.**
 
-## First round: report the address, then keep looping
+## First round: report once, then stay quiet
 
-`dyops_loop` starts the local dashboard for you and returns its URL in `data.dashboard`.
-On the first return, tell the user that address **once** — then immediately call `dyops_loop` again.
-Reporting the URL is not a reason to end the turn.
+`dyops_loop` starts the local dashboard for you and returns `data.dashboard` plus `data.phase`.
+
+On the **first** return, send the user exactly one short line — the address and what it's waiting for:
+
+```
+看板 http://127.0.0.1:xxxxx — 现在空闲，下次开工 15:39
+```
+
+Then immediately call `dyops_loop` again. Reporting is not a reason to end the turn.
+
+After that, **stay quiet**: no progress reports, no "still waiting", no questions. Only speak when:
+
+- a phase needs *you* (`NEED_WORK`),
+- something failed,
+- or the user says something.
+
+Silence is the correct output of a healthy loop.
 
 Do not open a second browser tab. Do not call `start`. The URL comes from the loop result.
 

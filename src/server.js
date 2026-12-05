@@ -694,6 +694,13 @@ function statusPayload() {
     state: st,
     config_ok: hasCfg,
     create_enabled: hasCfg ? !!(cfg && cfg.create && cfg.create.enabled) : false,
+    loop: (() => {
+      try {
+        return require('./loop').readLoopStatus();
+      } catch {
+        return null;
+      }
+    })(),
     quota,
     direction,
     media,
