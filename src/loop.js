@@ -175,6 +175,7 @@ async function runLoop(opts = {}) {
       const nowT = Date.now();
 
       // 当前处在哪个阶段（给日志和返回用，也决定要不要把控制权交回模型）
+      const anyDone = plan.some((s) => s.done);
       const phase = (() => {
         if (!plan.length) return 'idle';
         if (toRender.length) return 'rendering';
@@ -182,7 +183,9 @@ async function runLoop(opts = {}) {
         if (toPublish.length && dueSlot) return 'publishing';
         const win = plan.find((s) => !s.done && !s.past && nowT >= s.produceAt);
         if (win) return toPublish.length ? 'ready_waiting_publish' : 'producing';
-        if (allPublishedToday(cfg) && !dailyAnalysisDone()) return 'analysing';
+        // 今天的点全过了，但一条都没发出去 → 错过了，不是"该分析了"
+        if (allPublishedToday(cfg) && !anyDone) return 'missed';
+        if (allPublishedToday(cfg) && anyDone && !dailyAnalysisDone()) return 'analysing';
         return 'waiting';
       })();
 
@@ -233,8 +236,8 @@ async function runLoop(opts = {}) {
         };
       }
 
-      // ④ 今天的投放点都完事了 → 进入数据分析（一天一次）
-      if (allPublishedToday(cfg) && !dailyAnalysisDone()) {
+      // ④ 今天的投放点都完事了，**而且确实发出去过** → 进入数据分析（一天一次）
+      if (allPublishedToday(cfg) && anyDone && !dailyAnalysisDone()) {
         markDailyAnalysis();
         let material = null;
         try {
@@ -294,9 +297,11 @@ async function runLoop(opts = {}) {
   const nowEnd = Date.now();
   const phaseEnd = (() => {
     if (!planEnd.length) return 'idle';
+    const anyDone = planEnd.some((s) => s.done);
     const win = planEnd.find((s) => !s.done && !s.past && nowEnd >= s.produceAt);
     if (win) return pubEnd.length ? 'ready_waiting_publish' : 'producing';
-    if (allPublishedToday(cfgEnd) && !dailyAnalysisDone()) return 'analysing';
+    if (allPublishedToday(cfgEnd) && !anyDone) return 'missed';
+    if (allPublishedToday(cfgEnd) && anyDone && !dailyAnalysisDone()) return 'analysing';
     return 'waiting';
   })();
 

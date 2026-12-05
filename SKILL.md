@@ -97,6 +97,10 @@ Asking stops the loop and hands control back — that is a failure, not politene
 | `ready_waiting_publish` | a finished video is waiting for its slot | nothing — it loops until publish time |
 | `publishing` | slot time reached with a ready video | nothing — it publishes inside the call |
 | `analysing` | every slot today is done | `NEED_WORK(kind=analysis)` → summarise and write learnings |
+| `missed` | all of today's slots already passed and nothing went out | nothing — it keeps looping until tomorrow |
+
+**Starting late is fine.** If you enter the loop after the production window already opened, the very
+first tick returns `producing` — it does not wait for the next slot.
 
 So: **work when it says produce, analyse when it says analysis, otherwise stay in the loop.**
 
