@@ -2,13 +2,17 @@
 /**
  * 看板地址的单一来源。
  *
- * 规则：只要被问到地址，就保证服务真的在跑（没跑就拉起来），
- * 然后把 http://127.0.0.1:<真实端口> 返回给调用方。
+ * 规则：
+ *   - 被问到地址 → 保证服务真的在跑（没跑就拉起来）
+ *   - open=true 时**只开一次浏览器**：在 web.json 里记 opened_at，
+ *     之后同一个服务实例不再重复弹新标签页
+ *   - 永远不碰运行状态（pause/start 由用户决定）
  */
-const { readJson } = require('./util');
+const fs = require('fs');
+const { readJson, p } = require('./util');
 
 function webFile() {
-  return require('./util').p('web.json');
+  return p('web.json');
 }
 
 /** 已在跑的地址；没有就 null */
@@ -22,16 +26,41 @@ function url() {
   }
 }
 
+function markOpened() {
+  try {
+    const f = webFile();
+    const info = readJson(f, null) || {};
+    info.opened_at = new Date().toISOString();
+    fs.writeFileSync(f, JSON.stringify(info, null, 2), 'utf8');
+  } catch {
+    /* 记录失败不影响打开 */
+  }
+}
+
+function openedAlready() {
+  const info = readJson(webFile(), null) || {};
+  return !!info.opened_at;
+}
+
 /**
- * 保证在跑：没跑就后台拉起来，等它写 web.json。
- * @returns {Promise<{url:string, started:boolean}>}
+ * 保证在跑；open=true 时按需打开一次浏览器。
+ * @returns {Promise<{url:string, started:boolean, opened:boolean}>}
  */
 async function ensure({ open = false } = {}) {
   const server = require('./server');
+
+  const maybeOpen = (u) => {
+    if (!open) return false;
+    if (openedAlready()) return false; // 已经开过，别重复弹
+    server.openBrowser(u);
+    markOpened();
+    return true;
+  };
+
   const running = server.runningInfo();
   if (running) {
-    if (open) server.openBrowser(running.url);
-    return { url: running.url, started: false };
+    const opened = maybeOpen(running.url);
+    return { url: running.url, started: false, opened };
   }
 
   const { spawn } = require('child_process');
@@ -49,12 +78,12 @@ async function ensure({ open = false } = {}) {
     await new Promise((r) => setTimeout(r, 150));
     const info = server.runningInfo();
     if (info) {
-      if (open) server.openBrowser(info.url);
-      return { url: info.url, started: true };
+      const opened = maybeOpen(info.url);
+      return { url: info.url, started: true, opened };
     }
   }
   const last = readJson(webFile(), null);
-  return { url: last ? last.url : null, started: true };
+  return { url: last ? last.url : null, started: true, opened: false };
 }
 
-module.exports = { url, ensure };
+module.exports = { url, ensure, openedAlready };

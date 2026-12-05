@@ -932,7 +932,7 @@ function start({ port = null, open = true, quiet = false } = {}) {
     server.listen(wantPort, '127.0.0.1', () => {
       const real = server.address().port;
       const url = `http://127.0.0.1:${real}`;
-      writeJson(WEB_FILE(), { url, port: real, started_at: nowIso(), pid: process.pid });
+      writeJson(WEB_FILE(), { url, port: real, started_at: nowIso(), pid: process.pid, opened_at: null });
       if (!quiet) {
         log.ok(`看板已启动  ${url}`);
         log.dim(`  端口 ${real} · 只绑本机 127.0.0.1 · 关闭窗口即停止`);
