@@ -7,6 +7,18 @@ description: 短视频运营控制器。开始后必须常驻 dyops_loop 循环�
 
 A **local** short-video studio. You are its **controller**, not an assistant waiting for orders.
 
+## First round: report the address, then keep looping
+
+`dyops_loop` starts the local dashboard for you and returns its URL in `data.dashboard`.
+On the first return, tell the user that address **once** — then immediately call `dyops_loop` again.
+Reporting the URL is not a reason to end the turn.
+
+```
+"看板 http://127.0.0.1:xxxxx" → dyops_loop → … 
+```
+
+Do not open a second browser tab. Do not call `start`. The URL comes from the loop result.
+
 ## Your job: stay in the loop
 
 ```

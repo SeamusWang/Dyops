@@ -1255,6 +1255,21 @@ const TOOLS = [
     async run(args) {
       const loop = require('../loop');
       const self = TOOLS;
+      const dash = require('../dashboard-url');
+
+      // 进循环之前先把看板拉起来（只拉服务，不开浏览器），
+      // 这样第一轮返回时就一定有一个可以给用户的地址。
+      let dashUrl = dash.url();
+      let dashStarted = false;
+      if (!dashUrl) {
+        try {
+          const r = await dash.ensure({ open: false });
+          dashUrl = r.url;
+          dashStarted = true;
+        } catch {
+          dashUrl = null;
+        }
+      }
 
       // 把渲染/发布能力喂给循环：它在内部直接调用，不产生额外模型回合
       const renderFn = async (o) => {
@@ -1293,7 +1308,9 @@ const TOOLS = [
         data: {
           ...out,
           role: 'orchestrator',
-          dashboard: require('../dashboard-url').url(),
+          dashboard: dashUrl || require('../dashboard-url').url(),
+          dashboard_started: dashStarted,
+          dashboard_hint: dashUrl ? `把地址告诉用户：${dashUrl}` : '看板没起来，先跑 start.cmd serve',
           // 明确告诉模型：这一趟没有动过运行状态，别自作主张 start / pause
           state_unchanged: true,
           state_now: st0,
