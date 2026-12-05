@@ -261,6 +261,7 @@ function startDaemon({ tick = TICK_MS } = {}) {
 
   let stopping = false;
   let nextSlot = null;
+  let lastScheduleSig = null;
   let productionFired = false;
 
   const shutdown = (sig) => {
@@ -290,6 +291,27 @@ function startDaemon({ tick = TICK_MS } = {}) {
       require('./heartbeat').beat({ gate: st.state, mode: 'daemon' });
     } catch {
       /* 心跳失败不影响调度 */
+    }
+
+    // 配置一改，排期就得重算：以前 nextSlot 只在触发后才重算，
+    // 结果用户改了投放时间，守护进程还按老时间走。
+    if (cfg) {
+      const sig = JSON.stringify({
+        w: cfg.schedule && cfg.schedule.daily_windows,
+        c: cfg.schedule && cfg.schedule.count_per_day,
+        p: cfg.schedule && cfg.schedule.prep_hours,
+        j: cfg.schedule && cfg.schedule.jitter_minutes,
+      });
+      if (sig !== lastScheduleSig) {
+        lastScheduleSig = sig;
+        nextSlot = computeNextRun(cfg, now);
+        productionFired = false;
+        logLine('info', '排期已重算', {
+          windows: cfg.schedule && cfg.schedule.daily_windows,
+          count: cfg.schedule && cfg.schedule.count_per_day,
+          next_publish_at: nextSlot && nextSlot.publishAt.toISOString(),
+        });
+      }
     }
 
     if (!nextSlot) nextSlot = computeNextRun(cfg, now);

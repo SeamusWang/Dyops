@@ -987,6 +987,16 @@ async function saveSchedule(){
     'schedule.platforms':pubPlatforms,
     'schedule.groups':groups,
   },'调度已保存');
+
+  // 保存后必须重算：下面的开工时间预览、守护进程的"下次开工/投放"都是从配置现算的，
+  // 不刷新就会一直显示保存前的旧时间。
+  await reloadScheduleView();
+}
+
+/** 重新拉配置 + 状态，重算预览 */
+async function reloadScheduleView(){
+  try{ await loadSchedule(); }catch(e){ /* 忽略 */ }
+  updatePreviews();
 }
 
 /* ── 策略 ── */
